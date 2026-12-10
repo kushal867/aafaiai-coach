@@ -31,6 +31,10 @@ Live status line (Claude Code)
                           (add --force to replace an existing status line)
   --uninstall-statusline  Remove it and restore any previous status line
   --statusline            Render the status line from JSON on stdin
+
+Loop guard (Claude Code)
+  --install-loopguard     Warn the agent when the same command keeps failing with the same error
+  --uninstall-loopguard   Remove it
   -v, --version     Show version
   -h, --help        Show this help
 
@@ -54,7 +58,7 @@ function parseArgs(argv) {
     else if (a === '--agent') o.agent = next();
     else if (a === '--last') o.last = true;
     else if (a === '--compare') o.compare = true;
-    else if (a === '--statusline' || a === '--install-statusline' || a === '--uninstall-statusline') {
+    else if (['--statusline', '--install-statusline', '--uninstall-statusline', '--install-loopguard', '--uninstall-loopguard'].includes(a)) {
       if (o.mode && o.mode !== a) fail(`${o.mode} and ${a} can't be used together`);
       o.mode = a;
     }
@@ -117,6 +121,35 @@ if (opts.mode === '--install-statusline') {
   when the context reaches 150k tokens (change with AAFAIAI_WARN_TOKENS).
   Remove it any time: aafaiai-coach --uninstall-statusline
 `);
+  } catch (error) {
+    fail(error.message);
+  }
+  process.exit(0);
+}
+if (opts.mode === '--install-loopguard') {
+  const { installLoopguard } = await import('../src/install-loopguard.js');
+  try {
+    const r = installLoopguard();
+    console.log(`
+  ✓ aafaiai loop guard ${r.updated ? 'updated' : 'installed'}
+    Hook:     ${r.guardDir}
+    Settings: ${r.settingsPath}${r.backupPath ? `\n    Backup:   ${r.backupPath}` : ''}
+
+  In new Claude Code sessions, when the same command fails 3 times with the same
+  error, Claude gets a note to stop retrying and find the cause (change the number
+  with AAFAIAI_LOOP_LIMIT). It never blocks a command.
+  Remove it any time: aafaiai-coach --uninstall-loopguard
+`);
+  } catch (error) {
+    fail(error.message);
+  }
+  process.exit(0);
+}
+if (opts.mode === '--uninstall-loopguard') {
+  const { uninstallLoopguard } = await import('../src/install-loopguard.js');
+  try {
+    const r = uninstallLoopguard();
+    console.log(r.removed ? `✓ Removed the aafaiai loop guard (${r.settingsPath}).` : `No aafaiai loop guard found in ${r.settingsPath}. Nothing changed.`);
   } catch (error) {
     fail(error.message);
   }

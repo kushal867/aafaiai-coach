@@ -1,6 +1,9 @@
 // --last: find the command the agent kept retrying with the same error in its most recent session,
 // and say what to write in CLAUDE.md / AGENTS.md so it stops.
 
+// Errors where the command never ran: the harness, a hook, a classifier or a sandbox stopped it.
+export const NOT_RUN_RE = /gave no verdict|<tool_use_error>|^\s*Blocked:|hook (?:blocked|error|denied)|PreToolUse|Permission to use .* (?:has been )?denied|Failed to create stream fd: Operation not permitted/i;
+
 const WRAPPERS = new Set(['sudo', 'env', 'npx', 'pnpx', 'bunx', 'time', 'nohup', 'timeout', 'uv', 'poetry']);
 
 const INTERPRETERS = /^(?:\S*\/)?(?:python[\d.]*|node|bash|sh|zsh|ruby|perl|deno|bun|tsx|ts-node)$/;
@@ -62,9 +65,12 @@ function meaningfulLines(error) {
 // The line that says what went wrong, with numbers, times, hashes and temp paths removed,
 // so "failed after 2.3s" and "failed after 4.1s" count as the same error.
 // Empty when no line looks like an error (e.g. grep -c printing 0): we can't say why it failed.
+export function errorLine(error) {
+  return [...meaningfulLines(error)].reverse().find(l => ERROR_LINE_RE.test(l)) || '';
+}
+
 export function errorSignature(error) {
-  const line = [...meaningfulLines(error)].reverse().find(l => ERROR_LINE_RE.test(l)) || '';
-  return line.toLowerCase()
+  return errorLine(error).toLowerCase()
     .replace(/\d{4}-\d\d-\d\d[t ]?[\d:.]*z?/g, '<time>')
     .replace(/(?:\/tmp|\/var\/folders|\/private\/var)\/\S+/g, '<tmp>')
     .replace(/\b[0-9a-f]{7,}\b/g, '<hex>')

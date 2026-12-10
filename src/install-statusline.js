@@ -11,7 +11,7 @@ export function claudeConfigDir(env = process.env) {
   return env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 }
 
-function readSettings(file) {
+export function readSettings(file) {
   if (!fs.existsSync(file)) return { settings: {}, existed: false, raw: null };
   const raw = fs.readFileSync(file, 'utf8');
   let settings;
@@ -27,7 +27,7 @@ function readSettings(file) {
 }
 
 // Write to a temporary file first, so a crash can never leave settings half-written.
-function writeJsonAtomic(file, value) {
+export function writeJsonAtomic(file, value) {
   const tmp = `${file}.${process.pid}.tmp`;
   const mode = fs.existsSync(file) ? fs.statSync(file).mode & 0o777 : 0o600;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode });

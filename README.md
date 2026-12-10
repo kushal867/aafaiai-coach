@@ -50,6 +50,22 @@ Last session · claude · my-app · ended Dec 10, 04:12 PM
 
 Commands that never ran (blocked by a hook, the permission check or the sandbox) and the agent's own one-off scripts are not counted. Run inside Claude Code, it skips the session you are in. Add `--agent`, `--project` or `--json` as needed.
 
+## Loop guard: stop the agent retrying the same failing command
+
+```bash
+npx github:kushal867/aafaiai-coach --install-loopguard
+```
+
+A Claude Code hook. When the same command fails 3 times in a session with the same error, Claude gets a note to stop retrying and find the cause or ask you, instead of burning tokens on a 4th, 5th and 6th try:
+
+```
+aafaiai loop guard: `npm test` has now failed 3 times in this session with the same error:
+  Error: DATABASE_URL is missing
+Running it again the same way will not fix it. Stop retrying. ...
+```
+
+It never blocks a command, it only adds a note. Variations of a command (`cd app && npm test -- --watch=false`) count as the same command; a success resets the count; commands that never ran (blocked by a hook or the permission check) and the agent's own one-off scripts are ignored. Change the limit with `AAFAIAI_LOOP_LIMIT`. Your other hooks are kept and your settings are backed up first. Remove it with `--uninstall-loopguard`.
+
 ## Live status line for Claude Code
 
 See the context size and cost of your current session at the bottom of Claude Code, updated after every reply:

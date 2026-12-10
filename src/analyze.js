@@ -1,6 +1,7 @@
 // Turns raw session log entries into sessions and findings.
 import { findLogFiles, readEntries } from './parse.js';
 import { readCodexEntries } from './codex.js';
+import { NOT_RUN_RE } from './last.js';
 
 const DAY_MS = 86400000;
 
@@ -182,9 +183,6 @@ export function analyze({ logDir, sources, days, project, compare = false, diagn
   if (compare && since) result.previous = summarize(previous).totals;
   return result;
 }
-
-// Errors where the command never ran: the harness, a hook, a classifier or a sandbox stopped it.
-const NOT_RUN_RE = /gave no verdict|<tool_use_error>|^\s*Blocked:|hook (?:blocked|error|denied)|PreToolUse|Permission to use .* (?:has been )?denied|Failed to create stream fd: Operation not permitted/i;
 
 // For --last: every shell command run, ok or failed, so a repeated failure can be shown as "X of Y runs".
 function recordCommandRun(b, s, tool, c, text, time) {
