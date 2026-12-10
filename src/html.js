@@ -37,7 +37,7 @@ export function buildHtmlReport(result, options) {
   ].filter(Boolean);
   const metrics = [
     ['Recorded cost', usd(totals.costUSD), costCoverage(totals)],
-    ['Sessions', totals.sessions, `Across ${projects.length} projects`],
+    ['Sessions', totals.sessions, `Across ${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`],
     ['Model requests', totals.turns.toLocaleString('en-US'), `${fmtTokens(allInput + totals.output)} tokens in and out`],
     ['Cached input', allInput ? `${Math.round(totals.cacheRead / allInput * 100)}%` : '—', 'Share of input tokens'],
   ];
@@ -79,7 +79,9 @@ export function buildHtmlReport(result, options) {
   .table-wrap { max-width: 100%; overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
   th, td { padding: .55rem 1.15rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
-  th { color: var(--muted); font-size: .85rem; background: var(--bg); }
+  th { color: var(--muted); font-size: .85rem; background: var(--bg); overflow-wrap: normal; }
+  #projects td:first-child { min-width: 9rem; }
+  #projects td:not(:first-child), #projects th:not(:first-child) { white-space: nowrap; }
   tr:last-child td { border-bottom: 0; }
   .empty, .section-note { margin: 0; padding: 0 1.15rem .9rem; color: var(--muted); }
   details { border-top: 1px solid var(--line); }
@@ -93,7 +95,12 @@ export function buildHtmlReport(result, options) {
   .findings > section { min-width: 0; }
   footer { color: var(--muted); padding: 1rem 0 2rem; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-  @media (max-width: 39rem) { .session-stat { display: block; float: none; text-align: left; margin: .35rem 0 0; } }
+  @media (max-width: 39rem) {
+    .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+    .metrics div { padding: .7rem .8rem; }
+    th, td { padding: .5rem .55rem; }
+    .session-stat { display: block; float: none; text-align: left; margin: .35rem 0 0; }
+  }
 </style>
 </head>
 <body>
