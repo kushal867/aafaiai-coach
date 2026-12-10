@@ -58,7 +58,7 @@ function costAt(points, t) {
   return best;
 }
 
-export function analyze({ logDir, sources, days, project, compare = false, now = Date.now() }) {
+export function analyze({ logDir, sources, days, project, compare = false, diagnose = false, now = Date.now() }) {
   const since = days ? now - days * DAY_MS : 0;
   const prevSince = since && compare ? since - days * DAY_MS : null;
   // Which period a moment belongs to: activity is counted where it happened, not where its session started.
@@ -125,10 +125,10 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
           const tool = s.toolsById.get(c.tool_use_id);
           if (tool) s.resultsSeen.add(c.tool_use_id);
           const text = resultText(c.content);
-          if (c.is_error) {
-            if (c.is_denied || DENIED_RE.test(text)) b.denied++;
-            else if (tool) b.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input) });
-          }
+          const denied = c.is_error && (c.is_denied || DENIED_RE.test(text));
+          if (denied) b.denied++;
+          else if (c.is_error && tool) b.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input) });
+          if (diagnose && tool && !denied) recordCommandRun(b, s, tool, c, text, lastTime);
           if (tool && tool.name === 'Read' && !c.is_error && tool.input.file_path) {
             const r = b.reads.get(tool.sig) || { file: tool.input.file_path, count: 0, tokens: 0 };
             r.count++;
@@ -181,6 +181,24 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
   const result = summarize(out);
   if (compare && since) result.previous = summarize(previous).totals;
   return result;
+}
+
+// Errors where the command never ran: the harness, a hook, a classifier or a sandbox stopped it.
+const NOT_RUN_RE = /gave no verdict|<tool_use_error>|^\s*Blocked:|hook (?:blocked|error|denied)|PreToolUse|Permission to use .* (?:has been )?denied|Failed to create stream fd: Operation not permitted/i;
+
+// For --last: every shell command run, ok or failed, so a repeated failure can be shown as "X of Y runs".
+function recordCommandRun(b, s, tool, c, text, time) {
+  const command = tool.input.command;
+  if (typeof command !== 'string' || !command.trim() || command === '(command built at runtime)') return;
+  if (c.tool_use_id.endsWith('#script')) return;
+  const run = { command, directory: tool.input.workdir || s.project, ok: !c.is_error, time };
+  if (c.is_error) {
+    if (NOT_RUN_RE.test(text)) return;
+    const error = text.trim().replace(/^Exit code \d+\s*/i, '').trim();
+    if (!/[a-zA-Z]/.test(error)) return;
+    run.error = error.length > 4000 ? error.slice(-4000) : error;
+  }
+  (b.commandRuns ??= []).push(run);
 }
 
 function bump(map, key, by = 1) {
@@ -270,6 +288,7 @@ function summarize(sessions) {
         contextSamples: s.contextSamples,
         errors: s.errors.length,
         denied: s.denied,
+        ...(s.commandRuns && { commandRuns: s.commandRuns }),
       }))
       .sort((a, b) => (b.costUSD ?? -1) - (a.costUSD ?? -1) || (b.tokens.input + b.tokens.cacheRead) - (a.tokens.input + a.tokens.cacheRead)),
   };

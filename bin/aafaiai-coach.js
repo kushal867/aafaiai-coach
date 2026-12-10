@@ -23,6 +23,7 @@ Options
   --html [file]     Write a local HTML report (default aafaiai-coach-report.html)
   --json            Print raw results as JSON
   --dir <path>      Use a custom log folder for one agent
+  --last            Find the command your last session kept retrying, and what to fix
   --wrapped [year]  Make a shareable Agent Wrapped card (default this year)
 
 Live status line (Claude Code)
@@ -51,6 +52,7 @@ function parseArgs(argv) {
     else if (a === '--project') o.project = next();
     else if (a === '--dir') o.dir = next();
     else if (a === '--agent') o.agent = next();
+    else if (a === '--last') o.last = true;
     else if (a === '--compare') o.compare = true;
     else if (a === '--statusline' || a === '--install-statusline' || a === '--uninstall-statusline') {
       if (o.mode && o.mode !== a) fail(`${o.mode} and ${a} can't be used together`);
@@ -71,6 +73,9 @@ function parseArgs(argv) {
     if (o.wrapped < 2000 || o.wrapped > thisYear) fail(`--wrapped year must be between 2000 and ${thisYear}`);
     const extra = [['--days', o.days != null], ['--compare', o.compare], ['--html', o.html], ['--suggest', o.suggest]].find(([, used]) => used);
     if (extra) fail(`--wrapped can't be combined with ${extra[0]}`);
+  }
+  if (o.last && (o.days != null || o.compare || o.html || o.suggest || o.wrapped != null || o.mode || argv.includes('--top'))) {
+    fail('--last supports --agent, --project, --dir and --json');
   }
   o.days ??= o.compare ? 7 : 30;
   o.agent ??= o.dir ? 'claude' : 'all';
@@ -137,6 +142,15 @@ const candidates = opts.dir ? [{ agent: opts.agent, dir: opts.dir }]
   : defaults.filter(({ agent }) => opts.agent === 'all' || opts.agent === agent);
 const sources = candidates.filter(({ dir }) => fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory());
 if (!sources.length) fail(`no log folders found: ${candidates.map(({ dir }) => dir).join(', ')}`);
+
+if (opts.last) {
+  const { diagnoseLast, formatDiagnosis } = await import('../src/last.js');
+  const report = analyze({ sources, days: 0, project: opts.project, diagnose: true });
+  // Inside Claude Code, the session running this command is still open: diagnose the one before it.
+  const diagnosis = diagnoseLast(report.sessions, { skipId: process.env.CLAUDE_CODE_SESSION_ID });
+  console.log(opts.json ? JSON.stringify(diagnosis, null, 2) : formatDiagnosis(diagnosis));
+  process.exit(0);
+}
 
 if (opts.wrapped != null) {
   const { wrappedStats, buildWrappedHtml } = await import('../src/wrapped.js');

@@ -202,7 +202,7 @@ function execResults(text) {
     if (o?.status === 'rejected') out.push({ failed: true, output: String(o.reason ?? '') });
     const v = o?.value ?? o;
     if (v && typeof v === 'object' && 'exit_code' in v) {
-      out.push({ failed: v.exit_code !== 0, output: typeof v.output === 'string' ? v.output : '' });
+      out.push({ failed: Number.isInteger(v.exit_code) && v.exit_code !== 0, output: typeof v.output === 'string' ? v.output : '' });
     }
   }
   return out;

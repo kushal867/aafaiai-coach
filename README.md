@@ -29,6 +29,27 @@ npx aafaiai-coach --compare --html
 
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
+## Why did my last session go wrong?
+
+```bash
+npx github:kushal867/aafaiai-coach --last
+```
+
+Looks at your most recent session and finds the command the agent kept retrying with the same error:
+
+```
+Last session · claude · my-app · ended Dec 10, 04:12 PM
+
+✗ npm test failed 3 of 4 runs with the same error
+  $ npm test -- --watch=false
+  │ Error: DATABASE_URL is missing
+  at 03:41 PM, 03:44 PM, 03:52 PM · it worked at 04:05 PM
+
+→ Add to CLAUDE.md: "DATABASE_URL must be set before running npm test. It comes from <where it is defined, e.g. .env>."
+```
+
+Commands that never ran (blocked by a hook, the permission check or the sandbox) and the agent's own one-off scripts are not counted. Run inside Claude Code, it skips the session you are in. Add `--agent`, `--project` or `--json` as needed.
+
 ## Live status line for Claude Code
 
 See the context size and cost of your current session at the bottom of Claude Code, updated after every reply:
