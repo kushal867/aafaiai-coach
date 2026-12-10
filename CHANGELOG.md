@@ -5,6 +5,7 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 ## [Unreleased]
 
 ### Added
+- Live status line for Claude Code (`--install-statusline`): shows the current context size and session cost after every reply, and turns red with a `/compact` hint at 150k tokens (`AAFAIAI_WARN_TOKENS` to change). The installer backs up `settings.json`, never replaces another status line without `--force`, and `--uninstall-statusline` restores the previous one.
 - Agent Wrapped (`--wrapped [year]`): a shareable 1080×1350 year-in-review card with active coding days, sessions, longest daily streak, and busiest weekday, counted in local time. It shows counts only, never project names, paths, titles, prompts or costs. Open the generated page and click Download PNG.
 
 ## [0.2.0] - 2026-12-10

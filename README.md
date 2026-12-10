@@ -29,6 +29,24 @@ npx aafaiai-coach --compare --html
 
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
+## Live status line for Claude Code
+
+See the context size and cost of your current session at the bottom of Claude Code, updated after every reply:
+
+```
+aafaiai · ctx 42k/1M · $0.85
+aafaiai · ▲ ctx 182k/1M · $12.40 · /compact saves money
+```
+
+Every request re-sends the whole context, so a large context makes each reply more expensive. The line is green while the context is small, yellow from about 80k tokens, and red with a `/compact` hint from 150k tokens. Set `AAFAIAI_WARN_TOKENS` to change the warning level.
+
+```sh
+npx aafaiai-coach --install-statusline     # add it to Claude Code
+npx aafaiai-coach --uninstall-statusline   # remove it
+```
+
+The installer copies a small script into your Claude Code folder (`~/.claude`, or `CLAUDE_CONFIG_DIR`) and adds the `statusLine` setting. It backs up `settings.json` first and never replaces an existing status line unless you add `--force`. Uninstalling puts back the status line you had before. The script only reads what Claude Code sends it and makes no network calls.
+
 ## Agent Wrapped
 
 Your year with AI coding agents, as one shareable image:
@@ -55,6 +73,8 @@ The card shows counts only. It never includes project names, file paths, session
 | `--json` | Print the analysis as JSON. |
 | `--dir <path>` | Read a custom log folder for one agent. Defaults to the Claude format unless `--agent codex` is set. |
 | `--wrapped [year]` | Make a shareable Agent Wrapped card for a year. Defaults to this year. Works with `--agent`, `--project`, and `--json`. |
+| `--install-statusline` | Show live context size and cost in Claude Code. Add `--force` to replace an existing status line. |
+| `--uninstall-statusline` | Remove the status line and restore any previous one. |
 
 ## What the numbers mean
 
