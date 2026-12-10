@@ -28,7 +28,7 @@ Open `aafaiai-coach-report.html` in your browser. Use **Explore sessions** to se
 | Option | What it does |
 | --- | --- |
 | `--agent <name>` | Choose `claude`, `codex`, or `all`. The default scans both agents when their logs exist. |
-| `--days <n>` | Sessions last active within the last n days. Defaults to 30. Use 0 for all time. |
+| `--days <n>` | Activity from the last n days. Defaults to 30. Use 0 for all time. |
 | `--compare` | Compare with the preceding period of equal length. Defaults to seven days. |
 | `--project <text>` | Include just the projects whose paths contain this text. |
 | `--top <n>` | Set the number of rows per section. The HTML session explorer shows more on demand. Defaults to 10. JSON includes all rows. |
@@ -41,8 +41,8 @@ Open `aafaiai-coach-report.html` in your browser. Use **Explore sessions** to se
 
 - **Recorded cost** comes from Claude Code's session records. Missing costs appear as **Unavailable** (JSON `null`). Totals include sessions with a recorded cost, and the report shows that coverage. A logged cost can differ from your actual bill. Codex usage is shown in tokens because the supported logs do not provide a billing amount.
 - **Context** includes uncached input and cached input. One user message can trigger several model requests. The JSON field `turns` counts recorded model requests and `contextSamples` contains each request's input-token count.
-- **Repeated reads** are successful repeats of the same read call within a session. Token counts for their output are approximate. Codex read detection covers simple shell reads that appear as structured shell calls.
-- **Period comparisons** assign each full session to the period in which it was last active. A session spanning the boundary contributes its full totals to that one period.
+- **Repeated reads** are successful repeats of the same read call within a session. Token counts for their output are approximate. Codex read detection covers simple `cat`, `head`, `tail`, and `sed -n` reads, including commands run inside Codex `exec` scripts.
+- **Time windows** count each model request, tool call, and failure in the period when it happened. A long session that spans several periods is split between them. Cost is split the same way, using the running totals Claude Code records during a session.
 - **Suggestions** go into a separate Markdown report. Review them, fill in any TODOs, then paste the relevant blocks into your project's `CLAUDE.md` or `AGENTS.md`.
 
 The default log folders are `~/.claude/projects` and `~/.codex/{sessions,archived_sessions}`. When set, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` replace those agents' configuration roots.

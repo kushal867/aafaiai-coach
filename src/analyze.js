@@ -15,17 +15,11 @@ function resultText(content) {
   return '';
 }
 
-function newSession(id, agent) {
+function newBucket() {
   return {
-    id,
-    agent,
-    project: null,
-    title: null,
     start: null,
     end: null,
-    costUSD: null,
     usageById: new Map(), // message.id -> usage (deduped: one message can span many log lines)
-    toolsById: new Map(), // tool_use id -> { name, input, sig }
     toolCounts: new Map(),
     sigCounts: new Map(), // longest run of the same exact call in a row
     lastSig: null,
@@ -33,7 +27,19 @@ function newSession(id, agent) {
     reads: new Map(), // read signature -> { file, count, tokens }
     errors: [], // { tool, detail }
     denied: 0,
+  };
+}
+
+function newSession(id, agent) {
+  return {
+    id,
+    agent,
+    project: null,
+    title: null,
+    costPoints: [], // [time, running total] — Claude Code records cost as a running total
+    toolsById: new Map(), // tool_use id -> { name, input, sig }
     resultsSeen: new Set(),
+    buckets: { current: newBucket(), previous: newBucket() },
   };
 }
 
@@ -45,8 +51,24 @@ function inputDetail(name, input = {}) {
   return JSON.stringify(input).slice(0, 200);
 }
 
+// Running total recorded at or before time t (null = before the window start is unknown).
+function costAt(points, t) {
+  let best = 0;
+  for (const [time, total] of points) if (time < t && total > best) best = total;
+  return best;
+}
+
 export function analyze({ logDir, sources, days, project, compare = false, now = Date.now() }) {
   const since = days ? now - days * DAY_MS : 0;
+  const prevSince = since && compare ? since - days * DAY_MS : null;
+  // Which period a moment belongs to: activity is counted where it happened, not where its session started.
+  const periodOf = (t) => {
+    if (!since) return 'current';
+    if (t == null) return null;
+    if (t >= since) return 'current';
+    if (prevSince != null && t >= prevSince) return 'previous';
+    return null;
+  };
   const sessions = new Map();
   const inputs = sources ?? [{ agent: 'claude', dir: logDir }];
   const files = new Map();
@@ -56,6 +78,7 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
 
   for (const [file, agent] of files) {
     const entries = agent === 'codex' ? readCodexEntries(file) : readEntries(file);
+    let lastTime = null; // entries without a timestamp (cost, titles) happen at the last seen time
     for (const e of entries) {
       const sid = e.sessionId || e.session_id;
       if (typeof sid !== 'string' || !sid) continue;
@@ -64,21 +87,24 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
       const s = sessions.get(key);
 
       if (e.cwd && !s.project) s.project = e.cwd;
-      if (e.timestamp) {
-        const t = Date.parse(e.timestamp);
-        if (!Number.isNaN(t)) {
-          if (!s.start || t < s.start) s.start = t;
-          if (!s.end || t > s.end) s.end = t;
-        }
-      }
+      const parsed = e.timestamp ? Date.parse(e.timestamp) : NaN;
+      if (!Number.isNaN(parsed)) lastTime = parsed;
       if (e.type === 'ai-title' && e.aiTitle) s.title = e.aiTitle;
       if (e.type === 'cost-state' && Number.isFinite(e.totalCostUSD) && e.totalCostUSD >= 0) {
-        s.costUSD = Math.max(s.costUSD ?? 0, e.totalCostUSD);
+        s.costPoints.push([lastTime ?? -Infinity, e.totalCostUSD]);
+      }
+
+      const period = periodOf(Number.isNaN(parsed) ? lastTime : parsed);
+      if (!period) continue;
+      const b = s.buckets[period];
+      if (!Number.isNaN(parsed)) {
+        if (b.start == null || parsed < b.start) b.start = parsed;
+        if (b.end == null || parsed > b.end) b.end = parsed;
       }
 
       const msg = e.message;
       if (e.type === 'assistant' && msg?.usage && msg.id) {
-        s.usageById.set(msg.id, { usage: msg.usage, timestamp: e.timestamp, model: msg.model });
+        b.usageById.set(msg.id, { usage: msg.usage, timestamp: e.timestamp, model: msg.model });
       }
       if (!Array.isArray(msg?.content)) continue;
 
@@ -88,10 +114,10 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
           const name = c.name || 'unknown';
           const sig = name + ' ' + JSON.stringify(c.input ?? {});
           s.toolsById.set(c.id, { name, input: c.input ?? {}, sig });
-          s.toolCounts.set(name, (s.toolCounts.get(name) || 0) + 1);
-          s.run = sig === s.lastSig ? s.run + 1 : 1;
-          s.lastSig = sig;
-          if (s.run > (s.sigCounts.get(sig) || 0)) s.sigCounts.set(sig, s.run);
+          b.toolCounts.set(name, (b.toolCounts.get(name) || 0) + 1);
+          b.run = sig === b.lastSig ? b.run + 1 : 1;
+          b.lastSig = sig;
+          if (b.run > (b.sigCounts.get(sig) || 0)) b.sigCounts.set(sig, b.run);
         }
       } else if (e.type === 'user') {
         for (const c of msg.content) {
@@ -100,47 +126,57 @@ export function analyze({ logDir, sources, days, project, compare = false, now =
           if (tool) s.resultsSeen.add(c.tool_use_id);
           const text = resultText(c.content);
           if (c.is_error) {
-            if (c.is_denied || DENIED_RE.test(text)) s.denied++;
-            else if (tool) s.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input) });
+            if (c.is_denied || DENIED_RE.test(text)) b.denied++;
+            else if (tool) b.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input) });
           }
           if (tool && tool.name === 'Read' && !c.is_error && tool.input.file_path) {
-            const key = tool.sig;
-            const r = s.reads.get(key) || { file: tool.input.file_path, count: 0, tokens: 0 };
+            const r = b.reads.get(tool.sig) || { file: tool.input.file_path, count: 0, tokens: 0 };
             r.count++;
             r.tokens = Math.max(r.tokens, Math.round(text.length / CHARS_PER_TOKEN));
-            s.reads.set(key, r);
+            b.reads.set(tool.sig, r);
           }
         }
       }
     }
   }
 
-  // Finalize, then filter by time window and project.
+  // Finalize each session's activity per period, then filter by project.
   const out = [];
   const previous = [];
   for (const s of sessions.values()) {
-    if (!s.start) continue;
-    const isPrevious = since && s.end < since;
-    if (isPrevious && (!compare || s.end < since - days * DAY_MS)) continue;
     if (project && !(s.project || '').toLowerCase().includes(project.toLowerCase())) continue;
-    const tokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
-    s.contextSamples = [];
-    for (const { usage: u, timestamp, model } of s.usageById.values()) {
-      tokens.input += u.input_tokens || 0;
-      tokens.cacheRead += u.cache_read_input_tokens || 0;
-      tokens.cacheWrite += u.cache_creation_input_tokens || 0;
-      tokens.output += u.output_tokens || 0;
-      s.contextSamples.push({
-        timestamp: timestamp ?? null,
-        model: model ?? null,
-        inputTokens: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
+    for (const [period, from, to] of [['current', since || -Infinity, Infinity], ['previous', prevSince, since]]) {
+      const b = s.buckets[period];
+      if (b.start == null) continue;
+      const tokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
+      const contextSamples = [];
+      for (const { usage: u, timestamp, model } of b.usageById.values()) {
+        tokens.input += u.input_tokens || 0;
+        tokens.cacheRead += u.cache_read_input_tokens || 0;
+        tokens.cacheWrite += u.cache_creation_input_tokens || 0;
+        tokens.output += u.output_tokens || 0;
+        contextSamples.push({
+          timestamp: timestamp ?? null,
+          model: model ?? null,
+          inputTokens: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0),
+        });
+      }
+      contextSamples.sort((a, c) => (Date.parse(a.timestamp) || 0) - (Date.parse(c.timestamp) || 0));
+      const costUSD = s.costPoints.length
+        ? Math.max(0, costAt(s.costPoints, to) - (from === -Infinity ? 0 : costAt(s.costPoints, from)))
+        : null;
+      (period === 'previous' ? previous : out).push({
+        ...b,
+        id: s.id,
+        agent: s.agent,
+        title: s.title,
+        project: s.project || '(unknown)',
+        costUSD,
+        tokens,
+        turns: b.usageById.size,
+        contextSamples,
       });
     }
-    s.contextSamples.sort((a, b) => (Date.parse(a.timestamp) || 0) - (Date.parse(b.timestamp) || 0));
-    s.tokens = tokens;
-    s.turns = s.usageById.size;
-    s.project = s.project || '(unknown)';
-    (isPrevious ? previous : out).push(s);
   }
   const result = summarize(out);
   if (compare && since) result.previous = summarize(previous).totals;
@@ -214,7 +250,7 @@ function summarize(sessions) {
   const byDesc = (k) => (a, b) => (b[k] ?? -1) - (a[k] ?? -1);
   return {
     totals,
-    projects: [...projects.values()].sort(byDesc('costUSD')),
+    projects: [...projects.values()].sort((a, b) => (b.costUSD ?? -1) - (a.costUSD ?? -1) || b.tokens - a.tokens),
     tools: [...tools.entries()].map(([name, count]) => ({ name, count })).sort(byDesc('count')),
     rereads: [...rereads.values()].sort(byDesc('wastedTokens')),
     failures: [...failures.values()].sort(byDesc('count')),
@@ -235,6 +271,6 @@ function summarize(sessions) {
         errors: s.errors.length,
         denied: s.denied,
       }))
-      .sort(byDesc('costUSD')),
+      .sort((a, b) => (b.costUSD ?? -1) - (a.costUSD ?? -1) || (b.tokens.input + b.tokens.cacheRead) - (a.tokens.input + a.tokens.cacheRead)),
   };
 }
