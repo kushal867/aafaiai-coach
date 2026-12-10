@@ -6,7 +6,7 @@ import { analyze } from '../src/analyze.js';
 import { printReport, buildSuggestions } from '../src/report.js';
 import { CODEX_LOG_DIRS, DEFAULT_LOG_DIR } from '../src/parse.js';
 
-const VERSION = '0.1.0';
+const { version: VERSION } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const HELP = `
 aafaiai coach — find where your AI coding agent wastes time and money.
 

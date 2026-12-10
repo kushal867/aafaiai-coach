@@ -1,6 +1,6 @@
 {
   "name": "aafaiai-coach",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local reports on Claude Code and Codex sessions. Track recorded costs, context usage, repeated tool calls, and project instruction fixes.",
   "type": "module",
   "bin": {
@@ -10,6 +10,7 @@
     "bin",
     "src",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
