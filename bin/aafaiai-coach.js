@@ -23,6 +23,7 @@ Options
   --html [file]     Write a local HTML report (default aafaiai-coach-report.html)
   --json            Print raw results as JSON
   --dir <path>      Use a custom log folder for one agent
+  --wrapped [year]  Make a shareable Agent Wrapped card (default this year)
   -v, --version     Show version
   -h, --help        Show this help
 
@@ -30,7 +31,7 @@ Everything runs on your computer. Nothing is uploaded.
 `;
 
 function parseArgs(argv) {
-  const o = { days: null, top: 10, project: null, json: false, suggest: null, html: null, dir: null, agent: null, compare: false };
+  const o = { days: null, top: 10, project: null, json: false, suggest: null, html: null, dir: null, agent: null, compare: false, wrapped: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -45,12 +46,19 @@ function parseArgs(argv) {
     else if (a === '--dir') o.dir = next();
     else if (a === '--agent') o.agent = next();
     else if (a === '--compare') o.compare = true;
+    else if (a === '--wrapped') o.wrapped = /^\d{4}$/.test(argv[i + 1] ?? '') ? Number(argv[++i]) : new Date().getFullYear();
     else if (a === '--json') o.json = true;
     else if (a === '--suggest') o.suggest = output('aafaiai-coach-suggestions.md');
     else if (a === '--html') o.html = output('aafaiai-coach-report.html');
     else if (a === '-h' || a === '--help') { console.log(HELP); process.exit(0); }
     else if (a === '-v' || a === '--version') { console.log(VERSION); process.exit(0); }
     else fail(`Unknown option: ${a}`);
+  }
+  if (o.wrapped != null) {
+    const thisYear = new Date().getFullYear();
+    if (o.wrapped < 2000 || o.wrapped > thisYear) fail(`--wrapped year must be between 2000 and ${thisYear}`);
+    const extra = [['--days', o.days != null], ['--compare', o.compare], ['--html', o.html], ['--suggest', o.suggest]].find(([, used]) => used);
+    if (extra) fail(`--wrapped can't be combined with ${extra[0]}`);
   }
   o.days ??= o.compare ? 7 : 30;
   o.agent ??= o.dir ? 'claude' : 'all';
@@ -77,6 +85,31 @@ const candidates = opts.dir ? [{ agent: opts.agent, dir: opts.dir }]
   : defaults.filter(({ agent }) => opts.agent === 'all' || opts.agent === agent);
 const sources = candidates.filter(({ dir }) => fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory());
 if (!sources.length) fail(`no log folders found: ${candidates.map(({ dir }) => dir).join(', ')}`);
+
+if (opts.wrapped != null) {
+  const { wrappedStats, buildWrappedHtml } = await import('../src/wrapped.js');
+  const stats = wrappedStats(analyze({ sources, days: 0, project: opts.project }), opts.wrapped);
+  if (opts.json) {
+    console.log(JSON.stringify(stats, null, 2));
+  } else if (!stats.requests) {
+    console.log(`No agent activity found in ${opts.wrapped}.`);
+  } else {
+    const file = `aafaiai-wrapped-${opts.wrapped}.html`;
+    try {
+      fs.writeFileSync(file, buildWrappedHtml(stats), { mode: 0o600 });
+    } catch (error) {
+      fail(`could not write ${file}: ${error.message}`);
+    }
+    console.log(`
+  Agent Wrapped · ${opts.wrapped}${stats.inProgress ? ' so far' : ''}
+  ${stats.activeDays} active coding days · ${stats.sessions} sessions · ${stats.longestStreak}-day longest streak
+  ${stats.busiestWeekday} was your busiest coding day.
+
+  Open ${file} in your browser and click "Download PNG" to share it.
+`);
+  }
+  process.exit(0);
+}
 
 const result = analyze({ sources, days: opts.days, project: opts.project, compare: opts.compare });
 

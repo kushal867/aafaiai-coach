@@ -2,6 +2,11 @@
 
 All notable changes to aafaiai coach are listed here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Agent Wrapped (`--wrapped [year]`): a shareable 1080×1350 year-in-review card with active coding days, sessions, longest daily streak, and busiest weekday, counted in local time. It shows counts only, never project names, paths, titles, prompts or costs. Open the generated page and click Download PNG.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

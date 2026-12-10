@@ -29,6 +29,18 @@ npx aafaiai-coach --compare --html
 
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
+## Agent Wrapped
+
+Your year with AI coding agents, as one shareable image:
+
+```sh
+npx aafaiai-coach --wrapped
+```
+
+This writes `aafaiai-wrapped-2026.html`. Open it and click **Download PNG** to save a 1080×1350 card with your active coding days, sessions, longest daily streak, and busiest weekday. Days are counted in your computer's timezone, and the card says "so far" while the year is in progress.
+
+The card shows counts only. It never includes project names, file paths, session titles, prompts, or costs, so it is safe to post.
+
 ## Options
 
 | Option | What it does |
@@ -42,6 +54,7 @@ Open `aafaiai-coach-report.html` in your browser. Select a project in the cost b
 | `--suggest [file]` | Write suggested `CLAUDE.md` and `AGENTS.md` instructions. Defaults to `aafaiai-coach-suggestions.md`. |
 | `--json` | Print the analysis as JSON. |
 | `--dir <path>` | Read a custom log folder for one agent. Defaults to the Claude format unless `--agent codex` is set. |
+| `--wrapped [year]` | Make a shareable Agent Wrapped card for a year. Defaults to this year. Works with `--agent`, `--project`, and `--json`. |
 
 ## What the numbers mean
 
