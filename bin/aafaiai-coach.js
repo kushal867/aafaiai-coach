@@ -2,6 +2,7 @@
 // aafaiai coach — CLI entry point.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { analyze } from '../src/analyze.js';
 import { printReport, buildSuggestions } from '../src/report.js';
 import { CODEX_LOG_DIRS, DEFAULT_LOG_DIR } from '../src/parse.js';
@@ -35,6 +36,12 @@ Live status line (Claude Code)
 Loop guard (Claude Code)
   --install-loopguard     Warn the agent when the same command keeps failing with the same error
   --uninstall-loopguard   Remove it
+
+Alarm (Claude Code and Codex)
+  --install-alarm         Ring and show a notification when the agent finishes and waits for you
+                          (Claude Code: only after 30s+ of work; use --agent to pick one)
+  --uninstall-alarm       Remove it
+  --alarm-test            Ring once now
   -v, --version     Show version
   -h, --help        Show this help
 
@@ -58,7 +65,7 @@ function parseArgs(argv) {
     else if (a === '--agent') o.agent = next();
     else if (a === '--last') o.last = true;
     else if (a === '--compare') o.compare = true;
-    else if (['--statusline', '--install-statusline', '--uninstall-statusline', '--install-loopguard', '--uninstall-loopguard'].includes(a)) {
+    else if (['--statusline', '--install-statusline', '--uninstall-statusline', '--install-loopguard', '--uninstall-loopguard', '--install-alarm', '--uninstall-alarm', '--alarm-test'].includes(a)) {
       if (o.mode && o.mode !== a) fail(`${o.mode} and ${a} can't be used together`);
       o.mode = a;
     }
@@ -154,6 +161,45 @@ if (opts.mode === '--uninstall-loopguard') {
     fail(error.message);
   }
   process.exit(0);
+}
+if (opts.mode === '--alarm-test') {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [fileURLToPath(new URL('../src/alarm.js', import.meta.url)), '--test'], { stdio: 'inherit' });
+  console.log('Rang the aafaiai alarm. Change the sound with AAFAIAI_ALARM_SOUND=/path/to/sound.');
+  process.exit(0);
+}
+if (opts.mode === '--install-alarm' || opts.mode === '--uninstall-alarm') {
+  const m = await import('../src/install-alarm.js');
+  const { claudeConfigDir } = await import('../src/install-statusline.js');
+  const install = opts.mode === '--install-alarm';
+  // Without --agent: every agent that is set up on this computer.
+  const agents = opts.agent && opts.agent !== 'all' ? [opts.agent]
+    : [['claude', claudeConfigDir()], ['codex', m.codexHome()]].filter(([, d]) => fs.existsSync(d)).map(([a]) => a);
+  if (!agents.length) fail('Neither Claude Code nor Codex settings were found.');
+  let failed = false;
+  for (const agent of agents) {
+    const name = agent === 'codex' ? 'Codex' : 'Claude Code';
+    try {
+      if (install) {
+        const r = agent === 'codex' ? m.installCodexAlarm() : m.installClaudeAlarm();
+        const where = r.configPath || r.settingsPath;
+        console.log(`  ✓ ${name}: alarm ${r.updated ? 'updated' : 'installed'} (${where})${r.backupPath ? `\n    Backup: ${r.backupPath}` : ''}`);
+      } else {
+        const r = agent === 'codex' ? m.uninstallCodexAlarm() : m.uninstallClaudeAlarm();
+        console.log(r.removed ? `  ✓ ${name}: alarm removed` : `  ${name}: no aafaiai alarm found, nothing changed`);
+      }
+    } catch (error) {
+      failed = true;
+      console.error(`  ✗ ${name}: ${error.message}`);
+    }
+  }
+  if (install) {
+    console.log(`
+  It rings in new sessions when the agent finishes and waits for you.
+  Claude Code rings only after 30+ seconds of work (AAFAIAI_ALARM_MIN_SECONDS).
+  Try it: aafaiai-coach --alarm-test · Remove: aafaiai-coach --uninstall-alarm`);
+  }
+  process.exit(failed ? 1 : 0);
 }
 if (opts.mode === '--uninstall-statusline') {
   const { uninstallStatusline } = await import('../src/install-statusline.js');

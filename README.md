@@ -66,6 +66,18 @@ Running it again the same way will not fix it. Stop retrying. ...
 
 It never blocks a command, it only adds a note. Variations of a command (`cd app && npm test -- --watch=false`) count as the same command; a success resets the count; commands that never ran (blocked by a hook or the permission check) and the agent's own one-off scripts are ignored. Change the limit with `AAFAIAI_LOOP_LIMIT`. Your other hooks are kept and your settings are backed up first. Remove it with `--uninstall-loopguard`.
 
+## Alarm: know when your agent is done
+
+```bash
+npx github:kushal867/aafaiai-coach --install-alarm
+```
+
+Go make tea. When Claude Code or Codex finishes and is waiting for you, your computer plays an alarm sound and shows a notification with the project name and the agent's last message. Claude Code rings only after 30+ seconds of work, so quick answers stay quiet (`AAFAIAI_ALARM_MIN_SECONDS` to change). Codex rings after every finished turn.
+
+- Try the sound: `--alarm-test`. Pick your own sound: `AAFAIAI_ALARM_SOUND=/path/to/sound`. Ring several times: `AAFAIAI_ALARM_REPEAT=3`.
+- Works on Linux (notify-send + PipeWire/PulseAudio), macOS and Windows. Only one agent: add `--agent claude` or `--agent codex`.
+- Claude Code: adds a `Stop` hook and keeps your other hooks. Codex: adds one `notify` line to `~/.codex/config.toml`; if you already use `notify`, it is left alone. Both are backed up first. Remove with `--uninstall-alarm`.
+
 ## Live status line for Claude Code
 
 See the context size and cost of your current session at the bottom of Claude Code, updated after every reply:
