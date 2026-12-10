@@ -27,7 +27,7 @@ npx aafaiai-coach
 npx aafaiai-coach --compare --html
 ```
 
-Open `aafaiai-coach-report.html` in your browser. Use **Explore sessions** to search by project, session, or date, filter by agent, and sort by cost, recency, or average context. Expand a session to see input tokens for each recorded model request. The report works offline and includes project paths and command details from your logs.
+Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
 ## Options
 

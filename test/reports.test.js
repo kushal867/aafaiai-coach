@@ -41,6 +41,10 @@ test('keeps unknown and true zero costs distinct and compares by last activity',
   assert.match(html, /^<!doctype html>/i);
   assert.match(html, /<style>[\s\S]*\.metrics/);
   assert.match(html, /Unavailable/);
+  assert.match(html, /Token usage by project/);
+  assert.match(html, /data-filter-project="\/work\/&lt;script&gt;alert\(1\)&lt;\/script&gt;"/);
+  assert.match(html, /class="project-table-link"/);
+  assert.match(html, />1 of 2<\/span>/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /id="session-2" hidden=""/);
@@ -79,5 +83,9 @@ test('handles mixed Codex usage records and shell failures', (t) => {
   assert.deepEqual(report.sessions[0].contextSamples.map((sample) => sample.inputTokens), [10, 30]);
   assert.equal(report.failures[0].count, 2);
   assert.match(buildSuggestions(report), /AGENTS\.md/);
-  assert.match(buildHtmlReport(report, { days: 0, top: 10 }), /Context by request/);
+  const html = buildHtmlReport(report, { days: 0, top: 10 });
+  assert.match(html, /Context by request/);
+  assert.match(html, /30 peak · 20 average/);
+  assert.match(html, /role="tab" aria-controls="finding-failures"/);
+  assert.match(html, /<pre><code>npm test<\/code><\/pre>/);
 });
