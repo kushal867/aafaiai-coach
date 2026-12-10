@@ -21,7 +21,7 @@ test('parses commands from Codex exec scripts', () => {
   assert.deepEqual(cmds('tools.exec_command({cmd:"echo tools.exec_command({cmd:\\"no\\"})"})'), ['echo tools.exec_command({cmd:"no"})']);
   const read = parseExecScript('tools.exec_command({cmd:"sed -n \'1,80p\' src/a.js",workdir:"/w"})', '/x')[0];
   assert.equal(read.name, 'Read');
-  assert.equal(read.input.file_path, '/w/src/a.js');
+  assert.equal(read.input.file_path, path.resolve('/w', 'src/a.js'));
 });
 
 test('finds failures inside Codex exec script results', (t) => {
@@ -66,4 +66,14 @@ test('counts only activity and cost inside the time window', (t) => {
   assert.equal(r.previous.turns, 1);
   assert.equal(r.previous.output, 10);
   assert.equal(r.previous.costUSD, 20);
+});
+
+test('matches project files when Windows paths mix \\ and /', async () => {
+  const { buildSuggestions } = await import('../src/report.js');
+  const md = buildSuggestions({
+    rereads: [{ agent: 'claude', project: 'C:\\work\\app', file: 'C:/work/app/src/a.js', extraReads: 3, wastedTokens: 10 }],
+    failures: [],
+    loops: [],
+  });
+  assert.match(md, /`src\/a\.js`/);
 });

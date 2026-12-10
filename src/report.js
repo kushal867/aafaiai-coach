@@ -1,6 +1,5 @@
 // Terminal report and CLAUDE.md suggestions.
 import os from 'node:os';
-import path from 'node:path';
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (s) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
@@ -25,8 +24,11 @@ export const fmtTokens = (n) =>
 export const usd = (n) => n == null ? 'Unavailable' : '$' + n.toFixed(2);
 export const costCoverage = (r) => `${r.sessionsWithCost}/${r.sessions} sessions with recorded cost`;
 export const agentLabel = (agent) => agent === 'codex' ? 'Codex' : 'Claude Code';
+// Windows logs can mix \ and / in the same path, so compare with both normalized.
+const slashes = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '');
+const inProject = (file, project) => Boolean(project) && slashes(file).startsWith(slashes(project) + '/');
 const rel = (file, project) => {
-  if (project && file.startsWith(project + path.sep)) return file.slice(project.length + 1);
+  if (inProject(file, project)) return slashes(file).slice(slashes(project).length + 1);
   return short(file);
 };
 
@@ -131,7 +133,7 @@ export function buildSuggestions(r) {
 
   for (const x of r.rereads) {
     if (x.extraReads < 2) continue;
-    if (!x.file.startsWith(x.project + path.sep)) continue; // only files inside the project belong in its CLAUDE.md
+    if (!inProject(x.file, x.project)) continue; // only files inside the project belong in its CLAUDE.md
     add(x.agent, x.project, 'files', `- \`${rel(x.file, x.project)}\` — TODO: one line on what this file holds and when to change it. (re-read ${x.extraReads}× by the agent)`);
   }
   for (const f of r.failures) {
