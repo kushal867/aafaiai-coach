@@ -1,0 +1,41 @@
+{
+  "name": "aafaiai-coach",
+  "version": "0.1.0",
+  "description": "Local reports on Claude Code and Codex sessions. Track recorded costs, context usage, repeated tool calls, and project instruction fixes.",
+  "type": "module",
+  "bin": {
+    "aafaiai-coach": "bin/aafaiai-coach.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/aafaiai-coach.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kushal867/aafaiai-coach.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kushal867/aafaiai-coach/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "ai-agent",
+    "agentic-ai",
+    "tokens",
+    "cost",
+    "developer-tools",
+    "aafaiai"
+  ],
+  "author": "aafaiai",
+  "license": "MIT"
+}

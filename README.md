@@ -1,0 +1,49 @@
+# aafaiai coach
+
+Find where your AI coding agent spends tokens and repeats work. Aafaiai Coach reads local Claude Code and Codex session logs and reports recorded costs, context size, repeated file reads, failing tool calls, and loops.
+
+The CLI has zero dependencies and runs offline. Node.js 18 or newer is required.
+
+## Quick start
+
+From this checkout:
+
+```sh
+npm start
+npm start -- --html --suggest
+```
+
+After the package is published on npm:
+
+```sh
+npx aafaiai-coach
+npx aafaiai-coach --compare --html
+```
+
+Open `aafaiai-coach-report.html` in your browser. Expand a session to see the input tokens on each recorded model request. The HTML file includes project paths and command details from your logs.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--agent <name>` | Choose `claude`, `codex`, or `all`. The default scans both agents when their logs exist. |
+| `--days <n>` | Sessions last active within the last n days. Defaults to 30. Use 0 for all time. |
+| `--compare` | Compare with the preceding period of equal length. Defaults to seven days. |
+| `--project <text>` | Include just the projects whose paths contain this text. |
+| `--top <n>` | Limit report rows per section. Defaults to 10. JSON includes all rows. |
+| `--html [file]` | Write a standalone HTML report. Defaults to `aafaiai-coach-report.html`. |
+| `--suggest [file]` | Write suggested `CLAUDE.md` and `AGENTS.md` instructions. Defaults to `aafaiai-coach-suggestions.md`. |
+| `--json` | Print the analysis as JSON. |
+| `--dir <path>` | Read a custom log folder for one agent. Defaults to the Claude format unless `--agent codex` is set. |
+
+## What the numbers mean
+
+- **Recorded cost** comes from Claude Code's session records. Missing costs appear as **Unavailable** (JSON `null`). Totals include sessions with a recorded cost, and the report shows that coverage. A logged cost can differ from your actual bill. Codex usage is shown in tokens because the supported logs do not provide a billing amount.
+- **Context** includes uncached input and cached input. One user message can trigger several model requests. The JSON field `turns` counts recorded model requests and `contextSamples` contains each request's input-token count.
+- **Repeated reads** are successful repeats of the same read call within a session. Token counts for their output are approximate. Codex read detection covers simple shell reads that appear as structured shell calls.
+- **Period comparisons** assign each full session to the period in which it was last active. A session spanning the boundary contributes its full totals to that one period.
+- **Suggestions** go into a separate Markdown report. Review them, fill in any TODOs, then paste the relevant blocks into your project's `CLAUDE.md` or `AGENTS.md`.
+
+The default log folders are `~/.claude/projects` and `~/.codex/{sessions,archived_sessions}`. When set, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` replace those agents' configuration roots.
+
+Made in Nepal by **aafaiai**. MIT license.

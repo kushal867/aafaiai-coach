@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// aafaiai coach — CLI entry point.
+import fs from 'node:fs';
+import path from 'node:path';
+import { analyze } from '../src/analyze.js';
+import { printReport, buildSuggestions } from '../src/report.js';
+import { buildHtmlReport } from '../src/html.js';
+import { CODEX_LOG_DIRS, DEFAULT_LOG_DIR } from '../src/parse.js';
+
+const VERSION = '0.1.0';
+const HELP = `
+aafaiai coach — find where your AI coding agent wastes time and money.
+
+Usage
+  aafaiai-coach [options]
+
+Options
+  --days <n>        Only sessions from the last n days (default 30, 0 = all time)
+  --compare         Compare with the preceding period (uses 7 days unless --days is set)
+  --project <text>  Only projects whose path contains <text>
+  --top <n>         Rows per section (default 10)
+  --agent <name>    claude, codex, or all (default all, or claude with --dir)
+  --suggest [file]  Write project instructions (default aafaiai-coach-suggestions.md)
+  --html [file]     Write a local HTML report (default aafaiai-coach-report.html)
+  --json            Print raw results as JSON
+  --dir <path>      Use a custom log folder for one agent
+  -v, --version     Show version
+  -h, --help        Show this help
+
+Everything runs on your computer. Nothing is uploaded.
+`;
+
+function parseArgs(argv) {
+  const o = { days: null, top: 10, project: null, json: false, suggest: null, html: null, dir: null, agent: null, compare: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const next = () => {
+      const v = argv[++i];
+      if (v === undefined || v.startsWith('--') || v === '-h' || v === '-v') fail(`${a} needs a value`);
+      return v;
+    };
+    const output = (fallback) => argv[i + 1] && !argv[i + 1].startsWith('-') ? argv[++i] : fallback;
+    if (a === '--days') o.days = Number(next());
+    else if (a === '--top') o.top = Number(next());
+    else if (a === '--project') o.project = next();
+    else if (a === '--dir') o.dir = next();
+    else if (a === '--agent') o.agent = next();
+    else if (a === '--compare') o.compare = true;
+    else if (a === '--json') o.json = true;
+    else if (a === '--suggest') o.suggest = output('aafaiai-coach-suggestions.md');
+    else if (a === '--html') o.html = output('aafaiai-coach-report.html');
+    else if (a === '-h' || a === '--help') { console.log(HELP); process.exit(0); }
+    else if (a === '-v' || a === '--version') { console.log(VERSION); process.exit(0); }
+    else fail(`Unknown option: ${a}`);
+  }
+  o.days ??= o.compare ? 7 : 30;
+  o.agent ??= o.dir ? 'claude' : 'all';
+  if (!Number.isFinite(o.days) || o.days < 0) fail('--days must be 0 or more');
+  if (!Number.isInteger(o.top) || o.top < 1) fail('--top must be a whole number of 1 or more');
+  if (!['claude', 'codex', 'all'].includes(o.agent)) fail('--agent must be claude, codex, or all');
+  if (o.dir && o.agent === 'all') fail('--dir requires a single agent (claude or codex)');
+  if (o.compare && o.days === 0) fail('--compare requires a finite period (--days > 0)');
+  if (o.html && o.suggest && path.resolve(o.html) === path.resolve(o.suggest)) fail('--html and --suggest need different output files');
+  return o;
+}
+
+function fail(msg) {
+  console.error(`aafaiai-coach: ${msg}\nRun aafaiai-coach --help for options.`);
+  process.exit(1);
+}
+
+const opts = parseArgs(process.argv.slice(2));
+const defaults = [
+  { agent: 'claude', dir: DEFAULT_LOG_DIR },
+  ...CODEX_LOG_DIRS.map((dir) => ({ agent: 'codex', dir })),
+];
+const candidates = opts.dir ? [{ agent: opts.agent, dir: opts.dir }]
+  : defaults.filter(({ agent }) => opts.agent === 'all' || opts.agent === agent);
+const sources = candidates.filter(({ dir }) => fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory());
+if (!sources.length) fail(`no log folders found: ${candidates.map(({ dir }) => dir).join(', ')}`);
+
+const result = analyze({ sources, days: opts.days, project: opts.project, compare: opts.compare });
+
+function writeReport(file, content, label) {
+  try {
+    fs.writeFileSync(file, content, { mode: 0o600 });
+  } catch (error) {
+    fail(`could not write ${file}: ${error.message}`);
+  }
+  console.error(`Wrote ${label} to ${file}`);
+}
+
+if (opts.json) {
+  console.log(JSON.stringify(result, null, 2));
+} else {
+  printReport(result, opts);
+}
+
+if (opts.html) writeReport(opts.html, buildHtmlReport(result, opts), 'HTML report');
+if (opts.suggest) writeReport(opts.suggest, buildSuggestions(result), 'project instruction suggestions');

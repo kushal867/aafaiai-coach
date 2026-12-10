@@ -1,0 +1,4 @@
+node_modules/
+*.tgz
+/aafaiai-coach-report.html
+/aafaiai-coach-suggestions.md
