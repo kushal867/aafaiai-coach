@@ -28,7 +28,7 @@ test('finds failures inside Codex exec script results', (t) => {
   const timestamp = new Date().toISOString();
   const rec = (type, payload) => ({ timestamp, type, payload });
   const script = 'await Promise.allSettled([tools.exec_command({cmd:"npm test"}),tools.exec_command({cmd:"ls"})]).then(r=>r.forEach(x=>text(x)))';
-  const result = (code) => JSON.stringify({ status: 'fulfilled', value: { exit_code: code, output: 'x' } });
+  const result = (code) => JSON.stringify({ status: 'fulfilled', value: { exit_code: code, output: code ? 'Error: tests failed' : 'x' } });
   const lines = [rec('session_meta', { id: 'c1', cwd: '/w' })];
   for (let i = 0; i < 2; i++) {
     lines.push(rec('response_item', { type: 'custom_tool_call', call_id: `c${i}`, name: 'exec', input: script }));

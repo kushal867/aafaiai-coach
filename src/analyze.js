@@ -1,7 +1,7 @@
 // Turns raw session log entries into sessions and findings.
 import { findLogFiles, readEntries } from './parse.js';
 import { readCodexEntries } from './codex.js';
-import { NOT_RUN_RE } from './last.js';
+import { NOT_RUN_RE, commandKey, errorSignature } from './last.js';
 
 const DAY_MS = 86400000;
 
@@ -128,7 +128,7 @@ export function analyze({ logDir, sources, days, project, compare = false, diagn
           const text = resultText(c.content);
           const denied = c.is_error && (c.is_denied || DENIED_RE.test(text));
           if (denied) b.denied++;
-          else if (c.is_error && tool) b.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input) });
+          else if (c.is_error && tool) b.errors.push({ tool: tool.name, detail: inputDetail(tool.name, tool.input), error: text.slice(-4000) });
           if (diagnose && tool && !denied) recordCommandRun(b, s, tool, c, text, lastTime);
           if (tool && tool.name === 'Read' && !c.is_error && tool.input.file_path) {
             const r = b.reads.get(tool.sig) || { file: tool.input.file_path, count: 0, tokens: 0 };
@@ -199,6 +199,14 @@ function recordCommandRun(b, s, tool, c, text, time) {
   (b.commandRuns ??= []).push(run);
 }
 
+const SCRATCH_RE = /\/tmp\/|scratchpad/;
+
+// Repeating these on purpose is normal: waiting for a server, polling, scrolling a page.
+function isWaiting(name, input) {
+  if (name === 'Bash') return /\b(?:until|while|sleep|wait|tail -f|watch)\b/.test(String(input.command ?? ''));
+  return ['scroll', 'wait', 'screenshot', 'mouse_move'].includes(input.action);
+}
+
 function bump(map, key, by = 1) {
   map.set(key, (map.get(key) || 0) + by);
 }
@@ -237,7 +245,8 @@ function summarize(sessions) {
     for (const [name, n] of s.toolCounts) bump(tools, name, n);
 
     for (const r of s.reads.values()) {
-      if (r.count < 2) continue;
+      // Skip the agent's own temp/scratch files and reads we couldn't size.
+      if (r.count < 2 || !r.tokens || SCRATCH_RE.test(r.file)) continue;
       const key = JSON.stringify([s.agent, s.project, r.file]);
       const agg = rereads.get(key) || { agent: s.agent, project: s.project, file: r.file, extraReads: 0, wastedTokens: 0, sessions: 0 };
       agg.extraReads += r.count - 1;
@@ -247,9 +256,21 @@ function summarize(sessions) {
     }
 
     for (const err of s.errors) {
-      const key = JSON.stringify([s.agent, s.project, err.tool, err.detail]);
+      // Not a failure of the command itself: a hook, the permission check or the sandbox stopped it.
+      if (NOT_RUN_RE.test(err.error || '')) continue;
+      let key;
+      if (err.tool === 'Bash') {
+        // Group variations of one command with the same error; skip scripts we can't name.
+        const command = commandKey(err.detail);
+        const signature = errorSignature(err.error || '');
+        if (!command || !signature) continue; // no error text: we can't say it failed the same way
+        key = JSON.stringify([s.agent, s.project, 'Bash', command, signature]);
+      } else {
+        key = JSON.stringify([s.agent, s.project, err.tool, err.detail]);
+      }
       const f = failures.get(key) || { agent: s.agent, project: s.project, tool: err.tool, detail: err.detail, count: 0 };
       f.count++;
+      f.detail = err.detail.split('\n').find((l) => l.trim())?.trim() || err.detail; // latest example
       failures.set(key, f);
     }
 
@@ -259,6 +280,9 @@ function summarize(sessions) {
       if (name === 'Read') continue; // covered by re-reads
       let input = {};
       try { input = JSON.parse(sig.slice(sig.indexOf(' ') + 1)); } catch {}
+      // Inputs we couldn't read look identical even when the calls differed, so they prove nothing.
+      if (!Object.keys(input).length || /^\(.*\)$/.test(String(input.command ?? ''))) continue;
+      if (isWaiting(name, input)) continue;
       loops.push({ agent: s.agent, project: s.project, session: s.title || s.id.slice(0, 8), tool: name, detail: inputDetail(name, input), count: n });
     }
   }
@@ -269,7 +293,7 @@ function summarize(sessions) {
     projects: [...projects.values()].sort((a, b) => (b.costUSD ?? -1) - (a.costUSD ?? -1) || b.tokens - a.tokens),
     tools: [...tools.entries()].map(([name, count]) => ({ name, count })).sort(byDesc('count')),
     rereads: [...rereads.values()].sort(byDesc('wastedTokens')),
-    failures: [...failures.values()].sort(byDesc('count')),
+    failures: [...failures.values()].filter((f) => f.count >= 2).sort(byDesc('count')),
     loops: loops.sort(byDesc('count')),
     sessions: sessions
       .map((s) => ({

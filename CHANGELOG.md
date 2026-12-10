@@ -6,7 +6,14 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 
 ### Added
 - Live status line for Claude Code (`--install-statusline`): shows the current context size and session cost after every reply, and turns red with a `/compact` hint at 150k tokens (`AAFAIAI_WARN_TOKENS` to change). The installer backs up `settings.json`, never replaces another status line without `--force`, and `--uninstall-statusline` restores the previous one.
+- `--last`: finds the command your most recent session kept retrying with the same error, shows "failed X of Y runs", the key error lines, and what to add to CLAUDE.md / AGENTS.md. Inside Claude Code it skips the session you are in.
+- Loop guard (`--install-loopguard`): a Claude Code hook. When the same command fails 3 times in a session with the same error, Claude gets a note to stop retrying and find the cause (`AAFAIAI_LOOP_LIMIT` to change). It never blocks a command; other hooks are kept and settings are backed up.
+- "Coach says" now leads with the biggest saving: sessions averaging over 150k tokens of context per request, and their share of recorded cost.
 - Agent Wrapped (`--wrapped [year]`): a shareable 1080×1350 year-in-review card with active coding days, sessions, longest daily streak, and busiest weekday, counted in local time. It shows counts only, never project names, paths, titles, prompts or costs. Open the generated page and click Download PNG.
+
+### Fixed
+- The default report showed false alarms. "Commands that keep failing" listed commands that failed once, commands that never ran (blocked by a hook, the permission check or the sandbox), unnamed scripts, and failures with no error text; variations of one command with the same error are now grouped. "Loops" listed calls whose input was not recorded (so different calls looked identical), polling and page scrolling. "Files read again and again" listed the agent's own temp files.
+- Codex `exec` results without an integer exit code are no longer counted as failures.
 
 ## [0.2.0] - 2026-12-10
 

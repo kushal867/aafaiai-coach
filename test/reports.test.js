@@ -71,7 +71,7 @@ test('handles mixed Codex usage records and shell failures', (t) => {
   ];
   for (let i = 0; i < 2; i++) {
     lines.push(record('response_item', { type: 'function_call', call_id: `id-${i}`, name: 'exec_command', arguments: '{"cmd":"npm test"}' }));
-    lines.push(record('response_item', { type: 'function_call_output', call_id: `id-${i}`, output: 'Process exited with code 1\nOutput:\nOops' }));
+    lines.push(record('response_item', { type: 'function_call_output', call_id: `id-${i}`, output: 'Process exited with code 1\nOutput:\nError: Oops' }));
   }
   writeLog(sources[1].dir, lines);
   const report = analyze({ sources, days: 0 });

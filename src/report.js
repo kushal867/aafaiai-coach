@@ -86,7 +86,7 @@ export function printReport(r, opts) {
     console.log(`  ${c.red(('×' + f.count).padStart(4))}  ${c.dim(f.tool.padEnd(6))} ${clip(f.detail, 80)}`);
   }
 
-  section('Loops (same exact call 3+ times in a row)');
+  section('Loops (same call 3+ times in a row)');
   if (!r.loops.length) console.log(c.green('  None. Nice.'));
   for (const l of r.loops.slice(0, top)) {
     console.log(`  ${c.yellow(('×' + l.count).padStart(4))}  ${c.dim(l.tool.padEnd(6))} ${clip(l.detail, 60)}  ${c.dim('— ' + clip(l.session, 30))}`);
@@ -106,16 +106,27 @@ export function printReport(r, opts) {
   console.log(c.dim('  aafaiai coach · made in Nepal 🇳🇵') + '\n');
 }
 
+const HEAVY_CONTEXT = 150000;
+
 function tips(r, cacheHit) {
   const out = [];
   const t = r.totals;
-  const giant = r.sessions.filter((s) => s.turns >= 1000);
-  if (giant.length) {
-    const g = giant[0];
-    out.push(`${giant.length} session(s) made 1000+ model requests. "${clip(g.title || g.id, 40)}" averaged ${fmtTokens(g.avgContext)} input tokens per request. Split big jobs into smaller sessions or use /compact.`);
+  // The biggest lever on cost: every request re-sends the whole conversation, so big contexts cost on every turn.
+  const heavy = r.sessions.filter((s) => s.avgContext >= HEAVY_CONTEXT && s.turns >= 20);
+  if (heavy.length) {
+    const cost = heavy.reduce((a, s) => a + (s.costUSD ?? 0), 0);
+    const share = t.costUSD ? Math.round((cost / t.costUSD) * 100) : null;
+    const g = heavy.reduce((a, s) => (s.costUSD ?? 0) > (a.costUSD ?? 0) ? s : a);
+    out.push(c.bold(`Biggest saving: ${heavy.length} ${heavy.length === 1 ? 'session' : 'sessions'} averaged over 150k tokens of context per request`) +
+      (cost ? c.bold(` and cost ${usd(cost)}${share != null ? ` (${share}% of recorded cost)` : ''}.`) : '.') +
+      ` Every request re-sends the whole conversation, so a big context is paid for again on every turn` +
+      ` ("${clip(g.title || g.id, 40)}" averaged ${fmtTokens(g.avgContext)}). Start a fresh session for each task, or /compact when it grows.` +
+      ` See it live: aafaiai-coach --install-statusline`);
+  }
+  if (r.failures.some((f) => f.tool === 'Bash')) {
+    out.push(`Some commands fail again and again with the same error. Write the working command in CLAUDE.md / AGENTS.md (aafaiai-coach --suggest drafts it), and let the loop guard stop retries live: aafaiai-coach --install-loopguard`);
   }
   if (r.rereads.length) out.push(`The agent keeps reopening the same files. Describe key files in the project's agent instructions.`);
-  if (r.failures.some((f) => f.count > 1)) out.push(`Some commands fail repeatedly. Document the working build, test, and run commands.`);
   if (t.denied >= 5) out.push(`You denied ${t.denied} tool calls. Document those boundaries in the project's agent instructions.`);
   if (cacheHit < 50 && t.sessions > 2) out.push(`Low cache hit rate. Fewer, longer sessions on one task usually cost less than many short ones.`);
   if (r.loops.length) out.push(`The agent repeated identical calls. When you see this live, stop it and give a clearer instruction.`);
@@ -126,6 +137,7 @@ function tips(r, cacheHit) {
 export function buildSuggestions(r) {
   const byProject = new Map();
   const add = (agent, project, kind, line) => {
+    if (/^\/tmp\/|scratchpad/.test(project || '')) return; // temp folders have no instructions file to fix
     const key = JSON.stringify([agent, project]);
     if (!byProject.has(key)) byProject.set(key, { agent, project, files: [], commands: [], other: [] });
     byProject.get(key)[kind].push(line);
