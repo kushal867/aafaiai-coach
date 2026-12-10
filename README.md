@@ -1,5 +1,11 @@
 # aafaiai coach
 
+[![CI](https://github.com/kushal867/aafaiai-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/kushal867/aafaiai-coach/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/kushal867/aafaiai-coach)](https://github.com/kushal867/aafaiai-coach/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/kushal867/aafaiai-coach)](LICENSE)
+[![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Made in Nepal](https://img.shields.io/badge/made%20in-Nepal%20%F0%9F%87%B3%F0%9F%87%B5-DC143C)](https://github.com/kushal867/aafaiai-coach)
+
 Find where your AI coding agent spends tokens and repeats work. Aafaiai Coach reads local Claude Code and Codex session logs and reports recorded costs, context size, repeated file reads, failing tool calls, and loops.
 
 The CLI runs offline after installation. Node.js 18 or newer is required.
