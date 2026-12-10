@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in aafaiai coach is wrong or broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Please do not paste raw session logs.** They can contain your code, prompts, file paths, and secrets. Describe the problem, or share a small made-up example instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what did you get?
+      placeholder: "I ran `npx aafaiai-coach --days 7` and the cost showed …"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: aafaiai coach version
+      description: Output of `npx aafaiai-coach --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Which agent's sessions?
+      options: [Claude Code, Codex, Both]
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Claude Code or Codex version
+      placeholder: "e.g. claude --version"
+  - type: input
+    id: environment
+    attributes:
+      label: OS and Node.js version
+      placeholder: "e.g. Ubuntu 24.04, Node 22.11"
+    validations:
+      required: true
