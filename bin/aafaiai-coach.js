@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { analyze } from '../src/analyze.js';
 import { printReport, buildSuggestions } from '../src/report.js';
-import { buildHtmlReport } from '../src/html.js';
 import { CODEX_LOG_DIRS, DEFAULT_LOG_DIR } from '../src/parse.js';
 
 const VERSION = '0.1.0';
@@ -96,5 +95,8 @@ if (opts.json) {
   printReport(result, opts);
 }
 
-if (opts.html) writeReport(opts.html, buildHtmlReport(result, opts), 'HTML report');
+if (opts.html) {
+  const { buildHtmlReport } = await import('../src/html.js');
+  writeReport(opts.html, buildHtmlReport(result, opts), 'HTML report');
+}
 if (opts.suggest) writeReport(opts.suggest, buildSuggestions(result), 'project instruction suggestions');

@@ -21,7 +21,7 @@ npx aafaiai-coach
 npx aafaiai-coach --compare --html
 ```
 
-Open `aafaiai-coach-report.html` in your browser. React renders the dashboard when the CLI writes the file. The exported report includes its styles and opens offline. Expand a session to see the input tokens on each recorded model request. The HTML file includes project paths and command details from your logs.
+Open `aafaiai-coach-report.html` in your browser. Use **Explore sessions** to search by project, session, or date, filter by agent, and sort by cost, recency, or average context. Expand a session to see input tokens for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
 ## Options
 
@@ -31,7 +31,7 @@ Open `aafaiai-coach-report.html` in your browser. React renders the dashboard wh
 | `--days <n>` | Sessions last active within the last n days. Defaults to 30. Use 0 for all time. |
 | `--compare` | Compare with the preceding period of equal length. Defaults to seven days. |
 | `--project <text>` | Include just the projects whose paths contain this text. |
-| `--top <n>` | Limit report rows per section. Defaults to 10. JSON includes all rows. |
+| `--top <n>` | Set the number of rows per section. The HTML session explorer shows more on demand. Defaults to 10. JSON includes all rows. |
 | `--html [file]` | Write a standalone HTML report. Defaults to `aafaiai-coach-report.html`. |
 | `--suggest [file]` | Write suggested `CLAUDE.md` and `AGENTS.md` instructions. Defaults to `aafaiai-coach-suggestions.md`. |
 | `--json` | Print the analysis as JSON. |

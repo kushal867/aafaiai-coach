@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,10 +37,17 @@ test('keeps unknown and true zero costs distinct and compares by last activity',
   assert.equal(report.totals.sessionsWithCost, 1);
   assert.deepEqual(report.sessions.map((s) => s.costUSD), [0, null]);
   assert.equal(report.previous.costUSD, 3);
-  const html = buildHtmlReport(report, { days: 7, top: 10 });
+  const html = buildHtmlReport(report, { days: 7, top: 1 });
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /<style>[\s\S]*\.metrics/);
   assert.match(html, /Unavailable/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /id="session-2" hidden=""/);
+  const scripts = [...html.matchAll(/<script type="text\/javascript">([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1);
+  const scriptHash = createHash('sha256').update(scripts[0][1]).digest('base64');
+  assert.ok(html.includes(`script-src &#x27;sha256-${scriptHash}&#x27;`));
 });
 
 test('handles mixed Codex usage records and shell failures', (t) => {
