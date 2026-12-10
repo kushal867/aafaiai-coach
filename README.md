@@ -2,13 +2,14 @@
 
 Find where your AI coding agent spends tokens and repeats work. Aafaiai Coach reads local Claude Code and Codex session logs and reports recorded costs, context size, repeated file reads, failing tool calls, and loops.
 
-The CLI has zero dependencies and runs offline. Node.js 18 or newer is required.
+The CLI runs offline after installation. Node.js 18 or newer is required.
 
 ## Quick start
 
 From this checkout:
 
 ```sh
+npm ci
 npm start
 npm start -- --html --suggest
 ```
@@ -20,7 +21,7 @@ npx aafaiai-coach
 npx aafaiai-coach --compare --html
 ```
 
-Open `aafaiai-coach-report.html` in your browser. Expand a session to see the input tokens on each recorded model request. The HTML file includes project paths and command details from your logs.
+Open `aafaiai-coach-report.html` in your browser. React renders the dashboard when the CLI writes the file. The exported report includes its styles and opens offline. Expand a session to see the input tokens on each recorded model request. The HTML file includes project paths and command details from your logs.
 
 ## Options
 
@@ -47,3 +48,4 @@ Open `aafaiai-coach-report.html` in your browser. Expand a session to see the in
 The default log folders are `~/.claude/projects` and `~/.codex/{sessions,archived_sessions}`. When set, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` replace those agents' configuration roots.
 
 Made in Nepal by **aafaiai**. MIT license.
+# aafaiai_coach
