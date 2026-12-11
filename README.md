@@ -67,11 +67,9 @@ npx aafaiai-coach --install-loopguard
 
 A Claude Code hook. When the same command fails 3 times in a session with the same error, Claude gets a note to stop retrying and find the cause or ask you, instead of burning tokens on a 4th, 5th and 6th try:
 
-```
-aafaiai loop guard: `npm test` has now failed 3 times in this session with the same error:
-  Error: DATABASE_URL is missing
-Running it again the same way will not fix it. Stop retrying. ...
-```
+![The loop guard: npm test fails three times with the same error, the note appears, and Claude stops to ask](docs/loop-guard.gif)
+
+<sub>Illustration of a session with the loop guard installed. The note is the hook's real text.</sub>
 
 It never blocks a command, it only adds a note. Variations of a command (`cd app && npm test -- --watch=false`) count as the same command; a success resets the count; commands that never ran (blocked by a hook or the permission check) and the agent's own one-off scripts are ignored. Change the limit with `AAFAIAI_LOOP_LIMIT`. Your other hooks are kept and your settings are backed up first. Remove it with `--uninstall-loopguard`.
 
@@ -143,6 +141,10 @@ The card shows counts only. It never includes project names, file paths, session
 - **Suggestions** go into a separate Markdown report. Review them, fill in any TODOs, then paste the relevant blocks into your project's `CLAUDE.md` or `AGENTS.md`.
 
 The default log folders are `~/.claude/projects` and `~/.codex/{sessions,archived_sessions}`. When set, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` replace those agents' configuration roots.
+
+## Contributing
+
+Ideas and fixes are welcome, and some issues are marked [good first issue](https://github.com/kushal867/aafaiai-coach/labels/good%20first%20issue). Tried it? [Tell us what it found](https://github.com/kushal867/aafaiai-coach/issues/6) (no need to share your report). If it saved you money, a ⭐ helps other people find it.
 
 ## For teams
 
