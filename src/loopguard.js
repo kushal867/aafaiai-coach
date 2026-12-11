@@ -82,7 +82,17 @@ async function main() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+// True when this file is the script node was asked to run, even through a symlinked folder
+// (macOS /var -> /private/var, or a symlinked ~/.claude): compare real paths, not names.
+function isMainScript() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (isMainScript()) {
   // A hook must never break the user's session: any error is swallowed and the hook exits 0.
   main().catch(() => {}).finally(() => process.exit(0));
 }

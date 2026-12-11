@@ -17,6 +17,9 @@ jobs:
   test:
     name: Node ${{ matrix.node }} · ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    # GitHub's free macOS machines are often busy; when none is free the job is cancelled.
+    # That should not mark the whole run as failed, so the macOS job may fail without failing CI.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:

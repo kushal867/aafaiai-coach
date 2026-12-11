@@ -3,7 +3,7 @@
 // next to Claude Code's settings and run it directly. Claude Code runs it after every
 // assistant message and pipes session details as JSON on stdin.
 import fs from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_WARN_TOKENS = 150000;
 const CAUTION_SHARE = 0.55; // yellow from ~55% of the warning level
@@ -85,6 +85,16 @@ async function main() {
   process.stdout.write(renderStatusLine(input) + '\n');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// True when this file is the script node was asked to run, even through a symlinked folder
+// (macOS /var -> /private/var, or a symlinked ~/.claude): compare real paths, not names.
+function isMainScript() {
+  try {
+    return Boolean(process.argv[1]) && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (isMainScript()) {
   main().catch(() => process.stdout.write('aafaiai\n'));
 }
