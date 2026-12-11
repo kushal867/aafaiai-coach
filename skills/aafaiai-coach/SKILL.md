@@ -31,11 +31,11 @@ Write JSON to a temporary file, then summarize it with the bundled script. Do no
 
 ```bash
 REPORT="$(mktemp -d)/aafaiai-report.json"
-npx -y github:kushal867/aafaiai-coach --json --days 30 --project "$PWD" > "$REPORT"
+npx -y aafaiai-coach --json --days 30 --project "$PWD" > "$REPORT"
 node "<this skill's folder>/scripts/summarize.mjs" "$REPORT"
 ```
 
-The first run downloads the tool and can take up to a minute. If the package is installed from npm, `npx -y aafaiai-coach` works the same way.
+The first run downloads the tool and can take up to a minute.
 
 ### 2. Report the findings
 
@@ -64,7 +64,7 @@ Generate suggestions into a temporary file:
 
 ```bash
 SUGGEST="$(mktemp -d)/aafaiai-suggestions.md"
-npx -y github:kushal867/aafaiai-coach --days 30 --project "$PWD" --suggest "$SUGGEST" > /dev/null
+npx -y aafaiai-coach --days 30 --project "$PWD" --suggest "$SUGGEST" > /dev/null
 ```
 
 Read the file. It has one block per project, marked for `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex), with `TODO` lines. Then:
@@ -78,7 +78,7 @@ Read the file. It has one block per project, marked for `CLAUDE.md` (Claude Code
 For a browsable report, write the HTML report to a temporary folder and tell the user the path:
 
 ```bash
-npx -y github:kushal867/aafaiai-coach --html "$(mktemp -d)/aafaiai-report.html" --days 30
+npx -y aafaiai-coach --html "$(mktemp -d)/aafaiai-report.html" --days 30
 ```
 
 ### 6. "Why did my last session go wrong?"
@@ -86,7 +86,7 @@ npx -y github:kushal867/aafaiai-coach --html "$(mktemp -d)/aafaiai-report.html" 
 When the user asks about one recent session rather than overall spend, run:
 
 ```bash
-npx -y github:kushal867/aafaiai-coach --last --json
+npx -y aafaiai-coach --last --json
 ```
 
 It returns the command the most recent finished session kept retrying with the same error (`finding.command`, `finding.failures` of `finding.runs`, `finding.error`) and a `finding.suggestion` for CLAUDE.md / AGENTS.md. Inside Claude Code it skips the session you are running in. `finding: null` means nothing repeated: say so plainly.

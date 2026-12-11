@@ -1,6 +1,7 @@
 # aafaiai coach
 
 [![CI](https://github.com/kushal867/aafaiai-coach/actions/workflows/ci.yml/badge.svg)](https://github.com/kushal867/aafaiai-coach/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/aafaiai-coach)](https://www.npmjs.com/package/aafaiai-coach)
 [![Release](https://img.shields.io/github/v/release/kushal867/aafaiai-coach)](https://github.com/kushal867/aafaiai-coach/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/kushal867/aafaiai-coach)](LICENSE)
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -25,10 +26,10 @@ Node.js 18 or newer is required.
 ## Quick start
 
 ```sh
-npx github:kushal867/aafaiai-coach                       # the report
-npx github:kushal867/aafaiai-coach --last                # why did my last session go wrong?
-npx github:kushal867/aafaiai-coach --install-loopguard   # stop retry loops live
-npx github:kushal867/aafaiai-coach --html --suggest      # interactive report + CLAUDE.md drafts
+npx aafaiai-coach                       # the report
+npx aafaiai-coach --last                # why did my last session go wrong?
+npx aafaiai-coach --install-loopguard   # stop retry loops live
+npx aafaiai-coach --html --suggest      # interactive report + CLAUDE.md drafts
 ```
 
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
@@ -36,7 +37,7 @@ Open `aafaiai-coach-report.html` in your browser. Select a project in the cost b
 ## Why did my last session go wrong?
 
 ```bash
-npx github:kushal867/aafaiai-coach --last
+npx aafaiai-coach --last
 ```
 
 Looks at your most recent session and finds the command the agent kept retrying with the same error:
@@ -57,7 +58,7 @@ Commands that never ran (blocked by a hook, the permission check or the sandbox)
 ## Loop guard: stop the agent retrying the same failing command
 
 ```bash
-npx github:kushal867/aafaiai-coach --install-loopguard
+npx aafaiai-coach --install-loopguard
 ```
 
 A Claude Code hook. When the same command fails 3 times in a session with the same error, Claude gets a note to stop retrying and find the cause or ask you, instead of burning tokens on a 4th, 5th and 6th try:
@@ -73,7 +74,7 @@ It never blocks a command, it only adds a note. Variations of a command (`cd app
 ## Alarm: know when your agent is done
 
 ```bash
-npx github:kushal867/aafaiai-coach --install-alarm
+npx aafaiai-coach --install-alarm
 ```
 
 Go make tea. When Claude Code or Codex finishes and is waiting for you, your computer plays an alarm sound and shows a notification with the project name and the agent's last message. Claude Code rings only after 30+ seconds of work, so quick answers stay quiet (`AAFAIAI_ALARM_MIN_SECONDS` to change). Codex rings after every finished turn.
