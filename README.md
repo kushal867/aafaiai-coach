@@ -36,6 +36,8 @@ npx aafaiai-coach --install-loopguard   # stop retry loops live
 npx aafaiai-coach --html --suggest      # interactive report + CLAUDE.md drafts
 ```
 
+![The interactive HTML report: cost cards, sessions you can search and sort, and cost by project](docs/html-report.png)
+
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
 
 ## Why did my last session go wrong?
@@ -46,16 +48,7 @@ npx aafaiai-coach --last
 
 Looks at your most recent session and finds the command the agent kept retrying with the same error:
 
-```
-Last session · claude · my-app · ended Dec 10, 04:12 PM
-
-✗ npm test failed 3 of 4 runs with the same error
-  $ npm test -- --watch=false
-  │ Error: DATABASE_URL is missing
-  at 03:41 PM, 03:44 PM, 03:52 PM · it worked at 04:05 PM
-
-→ Add to CLAUDE.md: "DATABASE_URL must be set before running npm test. It comes from <where it is defined, e.g. .env>."
-```
+![npx aafaiai-coach --last: npm test failed 4 of 4 runs with the same error, and the line to add to CLAUDE.md](docs/last.png)
 
 Commands that never ran (blocked by a hook, the permission check or the sandbox) and the agent's own one-off scripts are not counted. Run inside Claude Code, it skips the session you are in. Add `--agent`, `--project` or `--json` as needed.
 
@@ -79,6 +72,10 @@ It never blocks a command, it only adds a note. Variations of a command (`cd app
 npx aafaiai-coach --install-alarm
 ```
 
+![A desktop notification: Claude Code finished · shop-api](docs/alarm.png)
+
+<sub>Illustration. The popup looks like your system's own notifications.</sub>
+
 Go make tea. When Claude Code or Codex finishes and is waiting for you, your computer plays an alarm sound and shows a notification with the project name and the agent's last message. Claude Code rings only after 30+ seconds of work, so quick answers stay quiet (`AAFAIAI_ALARM_MIN_SECONDS` to change). Codex rings after every finished turn.
 
 - Try the sound: `--alarm-test`. Pick your own sound: `AAFAIAI_ALARM_SOUND=/path/to/sound`. Ring several times: `AAFAIAI_ALARM_REPEAT=3`.
@@ -89,10 +86,7 @@ Go make tea. When Claude Code or Codex finishes and is waiting for you, your com
 
 See the context size and cost of your current session at the bottom of Claude Code, updated after every reply:
 
-```
-aafaiai · ctx 42k/1M · $0.85
-aafaiai · ▲ ctx 182k/1M · $12.40 · /compact saves money
-```
+![The status line: green early in a session, red with a /compact hint once the context passes 150k tokens](docs/statusline.png)
 
 Every request re-sends the whole context, so a large context makes each reply more expensive. The line is green while the context is small, yellow from about 80k tokens, and red with a `/compact` hint from 150k tokens. Set `AAFAIAI_WARN_TOKENS` to change the warning level.
 

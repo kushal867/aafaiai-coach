@@ -227,7 +227,8 @@ if (opts.last) {
   const report = analyze({ sources, days: 0, project: opts.project, diagnose: true });
   // Inside Claude Code, the session running this command is still open: diagnose the one before it.
   const diagnosis = diagnoseLast(report.sessions, { skipId: process.env.CLAUDE_CODE_SESSION_ID });
-  console.log(opts.json ? JSON.stringify(diagnosis, null, 2) : formatDiagnosis(diagnosis));
+  const color = (process.stdout.isTTY || Boolean(process.env.FORCE_COLOR)) && !process.env.NO_COLOR;
+  console.log(opts.json ? JSON.stringify(diagnosis, null, 2) : formatDiagnosis(diagnosis, { color }));
   process.exit(0);
 }
 

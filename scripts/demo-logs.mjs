@@ -54,7 +54,10 @@ for (const [id, project, title, daysAgo, requests, ctx, cost, extra] of sessions
   }
   if (extra.fails) {
     const [times, command, error] = extra.fails;
-    for (let i = 0; i < times; i++) call('Bash', { command }, `Exit code 1\n${error}`, true);
+    for (let i = 0; i < times; i++) {
+      t += 4 * 60000; // a few minutes apart, as when the agent tries other things in between
+      call('Bash', { command }, `Exit code 1\n${error}`, true);
+    }
   }
   if (extra.loop) for (let i = 0; i < 3; i++) call('Bash', { command: extra.loop }, 'Tests: 2 failed, 41 passed');
   const files = ['src/index.ts', 'package.json', 'src/lib/db.ts', 'README.md', 'src/app.ts'];

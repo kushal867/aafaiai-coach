@@ -143,25 +143,30 @@ const clock = t => t == null ? '?' : new Date(t).toLocaleTimeString([], { hour: 
 const day = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const base = p => String(p || '').split(/[\\/]/).filter(Boolean).at(-1) || '(unknown)';
 
-export function formatDiagnosis({ session, finding }) {
+// Strip control characters from log text so it can't move the cursor or recolour the terminal.
+const clean = (s) => String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
+
+export function formatDiagnosis({ session, finding }, { color = false } = {}) {
+  const paint = (code) => (s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
+  const [bold, dim, red, green, magenta] = ['1', '2', '31', '32', '35'].map(paint);
   if (!session) return 'No session found.';
-  const out = [`Last session · ${session.agent} · ${base(session.project)} · ended ${day(session.end)}` +
-    (session.title ? ` · "${clip(session.title, 50)}"` : '')];
+  const out = [magenta(bold('Last session')) + dim(` · ${session.agent} · `) + bold(clean(base(session.project))) +
+    dim(` · ended ${day(session.end)}`) + (session.title ? dim(` · "${clean(clip(session.title, 50))}"`) : '')];
   if (!finding) {
-    out.push(session.failed
+    out.push(green(session.failed
       ? `${session.failed} of ${session.commands} commands failed, but none failed twice with the same error. Nothing to fix.`
-      : `${session.commands} commands ran, none failed. Nothing to fix.`);
+      : `${session.commands} commands ran, none failed. Nothing to fix.`));
   } else {
     const f = finding;
-    out.push('', `✗ ${f.command} failed ${f.failures} of ${f.runs} runs with the same error` +
-      (f.evidence === 'weak' ? ' (only 2 failures, so weak evidence)' : ''));
+    out.push('', red(bold(`✗ ${clean(f.command)} failed ${f.failures} of ${f.runs} runs with the same error`)) +
+      (f.evidence === 'weak' ? dim(' (only 2 failures, so weak evidence)') : ''));
     const first = f.example.split('\n').find(l => l.trim()) || f.example;
-    out.push(`  $ ${clip(first.trim(), 100)}${f.example.trim().includes('\n') ? '  (multi-line)' : ''}`);
+    out.push(`  ${dim('$')} ${clean(clip(first.trim(), 100))}${f.example.trim().includes('\n') ? dim('  (multi-line)') : ''}`);
     const lines = meaningfulLines(f.error);
     const at = lines.findLastIndex(l => ERROR_LINE_RE.test(l));
-    for (const line of lines.slice(Math.max(0, at - 2), at + 1)) out.push(`  │ ${clip(line, 110)}`);
-    out.push(`  at ${f.times.map(clock).join(', ')}` + (f.fixedAt != null ? ` · it worked at ${clock(f.fixedAt)}` : ' · it never worked after that'));
-    out.push('', `→ ${f.suggestion}`);
+    for (const line of lines.slice(Math.max(0, at - 2), at + 1)) out.push(`  ${dim('│')} ${red(clean(clip(line, 110)))}`);
+    out.push(dim(`  at ${f.times.map(clock).join(', ')}`) + (f.fixedAt != null ? green(` · it worked at ${clock(f.fixedAt)}`) : dim(' · it never worked after that')));
+    out.push('', green(bold('→ ')) + clean(f.suggestion));
   }
-  return out.join('\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
+  return out.join('\n');
 }
