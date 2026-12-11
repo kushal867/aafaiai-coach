@@ -9,6 +9,10 @@
 
 **Find out why your AI coding agent is expensive, and stop it wasting money while it works.**
 
+![aafaiai coach report: cost per project and session, re-read files, failing commands, loops, and the biggest saving](docs/report.png)
+
+<sub>Sample report from made-up sessions (`node scripts/demo-logs.mjs`). Your own report stays on your computer.</sub>
+
 aafaiai coach reads your local Claude Code and Codex session logs and tells you where the tokens and money went. Then it helps live: it warns the agent when it keeps retrying a failing command, shows the context size as you work, and rings when the agent is done. Everything runs on your computer; nothing is uploaded.
 
 | | What it does |

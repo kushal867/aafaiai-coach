@@ -100,7 +100,7 @@ function parseArgs(argv) {
 }
 
 function fail(msg) {
-  console.error(`aafaiai-coach: ${msg}\nRun aafaiai-coach --help for options.`);
+  console.error(`aafaiai-coach: ${msg}\nRun npx aafaiai-coach --help for options.`);
   process.exit(1);
 }
 
@@ -126,7 +126,7 @@ if (opts.mode === '--install-statusline') {
 
   Start a new Claude Code session to see it. It turns red with a /compact hint
   when the context reaches 150k tokens (change with AAFAIAI_WARN_TOKENS).
-  Remove it any time: aafaiai-coach --uninstall-statusline
+  Remove it any time: npx aafaiai-coach --uninstall-statusline
 `);
   } catch (error) {
     fail(error.message);
@@ -145,7 +145,7 @@ if (opts.mode === '--install-loopguard') {
   In new Claude Code sessions, when the same command fails 3 times with the same
   error, Claude gets a note to stop retrying and find the cause (change the number
   with AAFAIAI_LOOP_LIMIT). It never blocks a command.
-  Remove it any time: aafaiai-coach --uninstall-loopguard
+  Remove it any time: npx aafaiai-coach --uninstall-loopguard
 `);
   } catch (error) {
     fail(error.message);
@@ -197,7 +197,7 @@ if (opts.mode === '--install-alarm' || opts.mode === '--uninstall-alarm') {
     console.log(`
   It rings in new sessions when the agent finishes and waits for you.
   Claude Code rings only after 30+ seconds of work (AAFAIAI_ALARM_MIN_SECONDS).
-  Try it: aafaiai-coach --alarm-test · Remove: aafaiai-coach --uninstall-alarm`);
+  Try it: npx aafaiai-coach --alarm-test · Remove: npx aafaiai-coach --uninstall-alarm`);
   }
   process.exit(failed ? 1 : 0);
 }

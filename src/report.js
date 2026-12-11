@@ -1,7 +1,7 @@
 // Terminal report and CLAUDE.md suggestions.
 import os from 'node:os';
 
-const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
+const useColor = (process.stdout.isTTY || Boolean(process.env.FORCE_COLOR)) && !process.env.NO_COLOR;
 const paint = (code) => (s) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const c = {
   bold: paint('1'),
@@ -121,10 +121,10 @@ function tips(r, cacheHit) {
       (cost ? c.bold(` and cost ${usd(cost)}${share != null ? ` (${share}% of recorded cost)` : ''}.`) : '.') +
       ` Every request re-sends the whole conversation, so a big context is paid for again on every turn` +
       ` ("${clip(g.title || g.id, 40)}" averaged ${fmtTokens(g.avgContext)}). Start a fresh session for each task, or /compact when it grows.` +
-      ` See it live: aafaiai-coach --install-statusline`);
+      ` See it live: npx aafaiai-coach --install-statusline`);
   }
   if (r.failures.some((f) => f.tool === 'Bash')) {
-    out.push(`Some commands fail again and again with the same error. Write the working command in CLAUDE.md / AGENTS.md (aafaiai-coach --suggest drafts it), and let the loop guard stop retries live: aafaiai-coach --install-loopguard`);
+    out.push(`Some commands fail again and again with the same error. Write the working command in CLAUDE.md / AGENTS.md (npx aafaiai-coach --suggest drafts it), and let the loop guard stop retries live: npx aafaiai-coach --install-loopguard`);
   }
   if (r.rereads.length) out.push(`The agent keeps reopening the same files. Describe key files in the project's agent instructions.`);
   if (t.denied >= 5) out.push(`You denied ${t.denied} tool calls. Document those boundaries in the project's agent instructions.`);
