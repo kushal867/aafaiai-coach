@@ -1,6 +1,6 @@
 ---
 name: aafaiai-coach
-description: Finds where Claude Code and Codex sessions waste tokens and money by analyzing the local session logs (cost per project and session, context size per request, files read again and again, commands that keep failing, loops), then drafts CLAUDE.md or AGENTS.md rules that fix the causes. Use when the user asks about agent cost, token usage or spend, why sessions are expensive or slow, an agent repeating mistakes, or improving CLAUDE.md or AGENTS.md. Runs 100% locally; nothing is uploaded.
+description: Finds where Claude Code and Codex sessions waste tokens and money by analyzing the local session logs (cost per project and session, context size per request, files read again and again, commands that keep failing, loops, why the last session went wrong), then drafts CLAUDE.md or AGENTS.md rules that fix the causes. Use when the user asks about agent cost, token usage or spend, why sessions are expensive or slow, an agent repeating mistakes, or improving CLAUDE.md or AGENTS.md. Runs 100% locally; nothing is uploaded.
 license: MIT
 ---
 
@@ -81,6 +81,24 @@ For a browsable report, write the HTML report to a temporary folder and tell the
 npx -y github:kushal867/aafaiai-coach --html "$(mktemp -d)/aafaiai-report.html" --days 30
 ```
 
+### 6. "Why did my last session go wrong?"
+
+When the user asks about one recent session rather than overall spend, run:
+
+```bash
+npx -y github:kushal867/aafaiai-coach --last --json
+```
+
+It returns the command the most recent finished session kept retrying with the same error (`finding.command`, `finding.failures` of `finding.runs`, `finding.error`) and a `finding.suggestion` for CLAUDE.md / AGENTS.md. Inside Claude Code it skips the session you are running in. `finding: null` means nothing repeated: say so plainly.
+
+### 7. Prevent it next time (offer, don't install)
+
+If the findings show repeated failing commands or very large contexts, you may **offer** these, and install one only after the user says yes, because each changes their Claude Code settings (backed up first, removable with the matching `--uninstall-…`):
+
+- `--install-loopguard`: tells the agent to stop after the same command fails 3 times with the same error.
+- `--install-statusline`: live context size and cost; turns red with a `/compact` hint.
+- `--install-alarm`: a sound and notification when Claude Code or Codex finishes.
+
 ## Options
 
 | Option | Purpose |
@@ -92,6 +110,7 @@ npx -y github:kushal867/aafaiai-coach --html "$(mktemp -d)/aafaiai-report.html" 
 | `--json` | Machine-readable output for this skill |
 | `--suggest [file]` | Write CLAUDE.md / AGENTS.md suggestions |
 | `--html [file]` | Write an offline HTML report |
+| `--last` | Diagnose the most recent finished session |
 
 ## Troubleshooting
 

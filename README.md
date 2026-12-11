@@ -6,25 +6,29 @@
 [![Node.js >= 18](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Made in Nepal](https://img.shields.io/badge/made%20in-Nepal%20%F0%9F%87%B3%F0%9F%87%B5-DC143C)](https://github.com/kushal867/aafaiai-coach)
 
-Find where your AI coding agent spends tokens and repeats work. Aafaiai Coach reads local Claude Code and Codex session logs and reports recorded costs, context size, repeated file reads, failing tool calls, and loops.
+**Find out why your AI coding agent is expensive, and stop it wasting money while it works.**
 
-The CLI runs offline after installation. Node.js 18 or newer is required.
+aafaiai coach reads your local Claude Code and Codex session logs and tells you where the tokens and money went. Then it helps live: it warns the agent when it keeps retrying a failing command, shows the context size as you work, and rings when the agent is done. Everything runs on your computer; nothing is uploaded.
+
+| | What it does |
+|---|---|
+| **Report** | Cost, tokens and context size per project and session, files the agent keeps re-reading, commands that keep failing, loops, and the single biggest saving |
+| **`--last`** | Why did my last session go wrong? The command it kept retrying, and what to put in CLAUDE.md / AGENTS.md |
+| **Loop guard** | A Claude Code hook: after the same command fails 3 times with the same error, the agent is told to stop retrying |
+| **Status line** | Live context size and cost at the bottom of Claude Code, red with a `/compact` hint when it gets expensive |
+| **Alarm** | A sound and a notification when Claude Code or Codex finishes and waits for you |
+| **`--suggest`** | Draft CLAUDE.md / AGENTS.md lines from what went wrong |
+| **Agent Wrapped** | A shareable year-in-review card, counts only |
+
+Node.js 18 or newer is required.
 
 ## Quick start
 
-From this checkout:
-
 ```sh
-npm ci
-npm start
-npm start -- --html --suggest
-```
-
-After the package is published on npm:
-
-```sh
-npx aafaiai-coach
-npx aafaiai-coach --compare --html
+npx github:kushal867/aafaiai-coach                       # the report
+npx github:kushal867/aafaiai-coach --last                # why did my last session go wrong?
+npx github:kushal867/aafaiai-coach --install-loopguard   # stop retry loops live
+npx github:kushal867/aafaiai-coach --html --suggest      # interactive report + CLAUDE.md drafts
 ```
 
 Open `aafaiai-coach-report.html` in your browser. Select a project in the cost breakdown or use **Explore sessions** to search, filter by agent, and sort by cost, recency, or average context. Expand a session to see its token trend and the input count for each recorded model request. The report works offline and includes project paths and command details from your logs.
@@ -135,5 +139,8 @@ The card shows counts only. It never includes project names, file paths, session
 
 The default log folders are `~/.claude/projects` and `~/.codex/{sessions,archived_sessions}`. When set, `CLAUDE_CONFIG_DIR` and `CODEX_HOME` replace those agents' configuration roots.
 
+## For teams
+
+Want this set up for your team: a cost review of your developers' Claude Code / Codex use, CLAUDE.md and AGENTS.md written for your projects, and the loop guard and status line installed? [Open a "Team setup" request](https://github.com/kushal867/aafaiai-coach/issues/new?title=Team%20setup) and aafaiai will get back to you.
+
 Made in Nepal by **aafaiai**. MIT license.
-# aafaiai_coach

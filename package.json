@@ -1,7 +1,7 @@
 {
   "name": "aafaiai-coach",
-  "version": "0.2.0",
-  "description": "Local reports on Claude Code and Codex sessions. Track recorded costs, context usage, repeated tool calls, and project instruction fixes.",
+  "version": "0.3.0",
+  "description": "Find out why your AI coding agent is expensive: local reports on Claude Code and Codex sessions, plus a loop guard, live status line and finish alarm.",
   "type": "module",
   "bin": {
     "aafaiai-coach": "bin/aafaiai-coach.js"
@@ -28,14 +28,18 @@
     "url": "https://github.com/kushal867/aafaiai-coach/issues"
   },
   "keywords": [
+    "aafaiai",
+    "agentic-ai",
+    "ai-agent",
+    "ai-agents",
     "claude-code",
     "codex",
-    "ai-agent",
-    "agentic-ai",
-    "tokens",
     "cost",
     "developer-tools",
-    "aafaiai"
+    "hooks",
+    "statusline",
+    "token-usage",
+    "tokens"
   ],
   "author": "aafaiai",
   "license": "MIT",

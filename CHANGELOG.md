@@ -4,6 +4,8 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 - Live status line for Claude Code (`--install-statusline`): shows the current context size and session cost after every reply, and turns red with a `/compact` hint at 150k tokens (`AAFAIAI_WARN_TOKENS` to change). The installer backs up `settings.json`, never replaces another status line without `--force`, and `--uninstall-statusline` restores the previous one.
 - `--last`: finds the command your most recent session kept retrying with the same error, shows "failed X of Y runs", the key error lines, and what to add to CLAUDE.md / AGENTS.md. Inside Claude Code it skips the session you are in.
@@ -15,6 +17,7 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 ### Fixed
 - The default report showed false alarms. "Commands that keep failing" listed commands that failed once, commands that never ran (blocked by a hook, the permission check or the sandbox), unnamed scripts, and failures with no error text; variations of one command with the same error are now grouped. "Loops" listed calls whose input was not recorded (so different calls looked identical), polling and page scrolling. "Files read again and again" listed the agent's own temp files.
 - Codex `exec` results without an integer exit code are no longer counted as failures.
+- The loop guard, alarm and status line did nothing when started through a symlinked folder (macOS temp folders, or a symlinked `~/.claude`).
 
 ## [0.2.0] - 2026-12-10
 
