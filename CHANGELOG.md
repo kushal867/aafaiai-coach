@@ -4,6 +4,9 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 
 ## [Unreleased]
 
+### Added
+- `--start "<task>"`: opens Claude Code or Codex (`--agent codex`) with a model that fits the task: small for quick work, stronger for hard work. Clear tasks are sorted by local word rules; unclear wording is judged by the agent's own small model. It affects the new session only. `--dry-run` shows the choice.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

@@ -97,6 +97,7 @@ If the findings show repeated failing commands or very large contexts, you may *
 
 - `--install-loopguard`: tells the agent to stop after the same command fails 3 times with the same error.
 - `--install-statusline`: live context size and cost; turns red with a `/compact` hint.
+- `--start "<task>"`: for next time, in a terminal: opens Claude Code or Codex with a model that fits the task. Don't run it yourself, it opens an interactive session. It changes no settings.
 - `--install-alarm`: a sound and notification when Claude Code or Codex finishes.
 
 ## Options
@@ -111,6 +112,7 @@ If the findings show repeated failing commands or very large contexts, you may *
 | `--suggest [file]` | Write CLAUDE.md / AGENTS.md suggestions |
 | `--html [file]` | Write an offline HTML report |
 | `--last` | Diagnose the most recent finished session |
+| `--start "<task>"` | Open the agent with a model that fits the task (add `--dry-run` to only show the choice) |
 
 ## Troubleshooting
 

@@ -13,12 +13,13 @@
 
 <sub>Sample report from made-up sessions (`node scripts/demo-logs.mjs`). Your own report stays on your computer.</sub>
 
-aafaiai coach reads your local Claude Code and Codex session logs and tells you where the tokens and money went. Then it helps live: it warns the agent when it keeps retrying a failing command, shows the context size as you work, and rings when the agent is done. Everything runs on your computer; nothing is uploaded.
+aafaiai coach reads your local Claude Code and Codex session logs and tells you where the tokens and money went. Then it helps live: it warns the agent when it keeps retrying a failing command, shows the context size as you work, and rings when the agent is done. Everything runs on your computer; nothing is uploaded (only `--start` passes your task to the agent you chose).
 
 | | What it does |
 |---|---|
 | **Report** | Cost, tokens and context size per project and session, files the agent keeps re-reading, commands that keep failing, loops, and the single biggest saving |
 | **`--last`** | Why did my last session go wrong? The command it kept retrying, and what to put in CLAUDE.md / AGENTS.md |
+| **`--start`** | Opens Claude Code or Codex with a model that fits the task: small for a typo, strong for a refactor |
 | **Loop guard** | A Claude Code hook: after the same command fails 3 times with the same error, the agent is told to stop retrying |
 | **Status line** | Live context size and cost at the bottom of Claude Code, red with a `/compact` hint when it gets expensive |
 | **Alarm** | A sound and a notification when Claude Code or Codex finishes and waits for you |
@@ -32,6 +33,7 @@ Node.js 18 or newer is required.
 ```sh
 npx aafaiai-coach                       # the report
 npx aafaiai-coach --last                # why did my last session go wrong?
+npx aafaiai-coach --start "fix the typo in README"   # right model for the task
 npx aafaiai-coach --install-loopguard   # stop retry loops live
 npx aafaiai-coach --html --suggest      # interactive report + CLAUDE.md drafts
 ```
@@ -51,6 +53,28 @@ Looks at your most recent session and finds the command the agent kept retrying 
 ![npx aafaiai-coach --last: npm test failed 4 of 4 runs with the same error, and the line to add to CLAUDE.md](docs/last.png)
 
 Commands that never ran (blocked by a hook, the permission check or the sandbox) and the agent's own one-off scripts are not counted. Run inside Claude Code, it skips the session you are in. Add `--agent`, `--project` or `--json` as needed.
+
+## Start with the right model for the work
+
+```bash
+npx aafaiai-coach --start "fix the typo in README"
+npx aafaiai-coach --start "refactor the payment code" --agent codex
+```
+
+It reads your task, picks a model, and opens the agent in your terminal with the task already sent:
+
+| Task | Claude Code | Codex |
+|---|---|---|
+| Quick: typo, rename, run the tests, a simple question | Haiku | the small model in your Codex model list, low effort |
+| Normal: a feature, a bug fix | Sonnet | the first model in your list, medium effort |
+| Hard: refactor, design, security, deep debugging | Opus | the first model in your list, high effort |
+| Unclear | your default | your default |
+
+- Clear tasks are sorted by simple word rules on your computer. When the rules can't tell (typos, slang, another language), the agent's own small model is asked for one word. That took about 2 seconds with Claude and 7 with Codex in our tests, and uses a little of your plan or API credit.
+- It applies to the new session only. Your default model is not changed. See the choice without opening anything: `--dry-run`.
+- The model is chosen at the start on purpose: switching in the middle makes the agent re-read the whole conversation without its cache. Start a new session when the kind of work changes.
+- It is a guess from your words, not a guarantee. If the answer is too weak, use `/model` or start again with a stronger one.
+- It works in the terminal, not in the VS Code or desktop panels. On Windows it needs `claude.exe` or `codex.exe` on your PATH.
 
 ## Loop guard: stop the agent retrying the same failing command
 

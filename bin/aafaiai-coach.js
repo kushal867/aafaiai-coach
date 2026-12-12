@@ -27,6 +27,12 @@ Options
   --last            Find the command your last session kept retrying, and what to fix
   --wrapped [year]  Make a shareable Agent Wrapped card (default this year)
 
+Right model for the work (Claude Code and Codex)
+  --start "<task>"  Pick a model that fits the task and open the agent with it
+                    (Claude Code unless you add --agent codex; this session only).
+                    If the wording is unclear, the agent's own small model decides
+  --dry-run         With --start: show the choice without opening anything
+
 Live status line (Claude Code)
   --install-statusline    Show live context size and cost in Claude Code
                           (add --force to replace an existing status line)
@@ -45,11 +51,12 @@ Alarm (Claude Code and Codex)
   -v, --version     Show version
   -h, --help        Show this help
 
-Everything runs on your computer. Nothing is uploaded.
+Everything runs on your computer. Nothing is uploaded, except that --start gives
+your task to the agent you chose.
 `;
 
 function parseArgs(argv) {
-  const o = { days: null, top: 10, project: null, json: false, suggest: null, html: null, dir: null, agent: null, compare: false, wrapped: null, mode: null, force: false };
+  const o = { days: null, top: 10, project: null, json: false, suggest: null, html: null, dir: null, agent: null, compare: false, wrapped: null, mode: null, force: false, start: null, dryRun: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => {
@@ -64,6 +71,8 @@ function parseArgs(argv) {
     else if (a === '--dir') o.dir = next();
     else if (a === '--agent') o.agent = next();
     else if (a === '--last') o.last = true;
+    else if (a === '--start') o.start = next().trim();
+    else if (a === '--dry-run') o.dryRun = true;
     else if (a === '--compare') o.compare = true;
     else if (['--statusline', '--install-statusline', '--uninstall-statusline', '--install-loopguard', '--uninstall-loopguard', '--install-alarm', '--uninstall-alarm', '--alarm-test'].includes(a)) {
       if (o.mode && o.mode !== a) fail(`${o.mode} and ${a} can't be used together`);
@@ -79,6 +88,17 @@ function parseArgs(argv) {
     else fail(`Unknown option: ${a}`);
   }
   if (o.force && o.mode !== '--install-statusline') fail('--force only works with --install-statusline');
+  if (o.dryRun && o.start == null) fail('--dry-run only works with --start');
+  if (o.start != null) {
+    // One word could be read as a subcommand of the agent, such as "update".
+    if (!/\s/.test(o.start)) fail('--start needs a task in quotes, for example --start "fix the login bug"');
+    const allowed = new Set(['--start', '--agent', '--dry-run']);
+    for (let i = 0; i < argv.length; i++) {
+      if (!allowed.has(argv[i])) fail('--start supports --agent and --dry-run (put the task in quotes)');
+      if (argv[i] !== '--dry-run') i++;
+    }
+    if (o.agent === 'all') fail('--start opens one agent: use --agent claude or --agent codex');
+  }
   if (o.wrapped != null) {
     const thisYear = new Date().getFullYear();
     if (o.wrapped < 2000 || o.wrapped > thisYear) fail(`--wrapped year must be between 2000 and ${thisYear}`);
@@ -106,6 +126,17 @@ function fail(msg) {
 
 const opts = parseArgs(process.argv.slice(2));
 
+if (opts.start != null) {
+  const { planStart, describePlan, launch } = await import('../src/start.js');
+  const plan = await planStart(opts.agent === 'codex' ? 'codex' : 'claude', opts.start);
+  console.log(describePlan(plan));
+  if (opts.dryRun) process.exit(0);
+  try {
+    process.exit(await launch(plan));
+  } catch (error) {
+    fail(error.message);
+  }
+}
 if (opts.mode === '--statusline') {
   const { renderStatusLine } = await import('../src/statusline.js');
   let text = '';
