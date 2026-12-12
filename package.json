@@ -1,7 +1,7 @@
 {
   "name": "aafaiai-coach",
-  "version": "0.3.0",
-  "description": "Find out why your AI coding agent is expensive: local reports on Claude Code and Codex sessions, plus a loop guard, live status line and finish alarm.",
+  "version": "0.4.0",
+  "description": "Find out why your AI coding agent is expensive: local reports on Claude Code and Codex sessions, plus the right model for each task, a loop guard, live status line and finish alarm.",
   "type": "module",
   "bin": {
     "aafaiai-coach": "bin/aafaiai-coach.js"

@@ -4,8 +4,15 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 ### Added
 - `--start "<task>"`: opens Claude Code or Codex (`--agent codex`) with a model that fits the task: small for quick work, stronger for hard work. Clear tasks are sorted by local word rules; unclear wording is judged by the agent's own small model. It affects the new session only. `--dry-run` shows the choice.
+
+### Changed
+- Hints in the report and after installing now say `npx aafaiai-coach`.
+- The report and `--last` keep their colours when `FORCE_COLOR` is set.
+- README: pictures of the report, `--last`, the loop guard, the alarm and the status line.
 
 ## [0.3.0] - 2026-12-11
 
@@ -44,5 +51,7 @@ All notable changes to aafaiai coach are listed here. This project follows [Sema
 - First release: local reports on Claude Code and Codex sessions with recorded cost, tokens, cache hit rate, context size per request, repeated file reads, failing commands, loops, and `CLAUDE.md` / `AGENTS.md` suggestions.
 - Options: `--days`, `--compare`, `--project`, `--agent`, `--top`, `--html`, `--suggest`, `--json`, `--dir`.
 
+[0.4.0]: https://github.com/kushal867/aafaiai-coach/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/kushal867/aafaiai-coach/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kushal867/aafaiai-coach/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kushal867/aafaiai-coach/releases/tag/v0.1.0
